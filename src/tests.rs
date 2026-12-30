@@ -1,0 +1,315 @@
+use super::*;
+use std::collections::HashSet;
+use std::process::Stdio;
+
+fn ruby(source: &str, inputs: &[String]) -> Vec<String> {
+    let mut child = Command::new("ruby")
+        .args(["--enable-frozen-string-literal", "-e", source])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut stdin = child.stdin.take().unwrap();
+    let data = inputs.join("\n") + "\n";
+    let writer = std::thread::spawn(move || stdin.write_all(data.as_bytes()).unwrap());
+    let out = child.wait_with_output().unwrap();
+    writer.join().unwrap();
+    assert!(out.status.success());
+    String::from_utf8(out.stdout)
+        .unwrap()
+        .lines()
+        .map(String::from)
+        .collect()
+}
+fn replies(suite: &str, inputs: &[&str]) -> Vec<String> {
+    let s = SUITES.iter().find(|s| s.name == suite).unwrap();
+    ruby(
+        &s.source(),
+        &inputs.iter().map(|s| s.to_string()).collect::<Vec<_>>(),
+    )
+}
+fn draw(name: &str, count: u64, seed: u64) -> Vec<String> {
+    SUITES
+        .iter()
+        .find(|s| s.families.contains(&name))
+        .unwrap()
+        .requests(name, seed, count)
+}
+#[test]
+fn families_are_unique_and_repeatable() {
+    let mut names = HashSet::new();
+    for s in SUITES {
+        assert!(s.source().starts_with("# frozen_string_literal: true\n"));
+        let mut inputs = vec![];
+        for &name in s.families {
+            assert!(names.insert(name));
+            let rows = draw(name, 8, 17);
+            assert_eq!(rows, draw(name, 8, 17));
+            assert_eq!(rows.len(), 8);
+            for r in rows {
+                assert_eq!(r.split(':').next(), Some(name));
+                assert!(!r.contains(['\n', '\r']));
+                inputs.push(r)
+            }
+        }
+        assert_eq!(ruby(&s.source(), &inputs).len(), inputs.len());
+    }
+    assert_eq!(names.len(), 45);
+}
+#[test]
+fn generative_coverage() {
+    let formats = draw("str_format", 1200, 21193).join("\n");
+    for spec in [":%c:a1,i", ":%.0s:", ":%.0s%s:", "b61ff", ":bin"] {
+        assert!(formats.contains(spec), "{spec}")
+    }
+    assert!(draw("clusters", 300, 21193).iter().any(|s| {
+        hex::decode(s.split(':').nth(2).unwrap())
+            .unwrap()
+            .contains(&9)
+    }));
+    let indexed = draw("hash_indexed", 500, 21428);
+    for op in ["inline", "stored", "delete", "insert", "next_values"] {
+        assert!(
+            indexed.iter().any(|s| s.contains(":pair:")
+                && s.split(':').nth(2).unwrap().split(',').any(|v| v == op)),
+            "{op}"
+        );
+    }
+    let format = draw("format_encoding", 2000, 21428).join("\n");
+    for pattern in [":sprintf:", ":%:", ":%c:i128:ascii"] {
+        assert!(format.contains(pattern), "{pattern}")
+    }
+    let sub = draw("sub_encoding", 500, 21187).join("\n");
+    for mode in ["bin", "utf8", "ascii"] {
+        assert!(sub.contains(&format!(":indexed:empty:{mode}:")))
+    }
+    let numeric = draw("join_numeric", 300, 21187).join("\n");
+    for op in ["int", "float", "boxed_int", "boxed_float"] {
+        assert!(numeric.contains(&format!(":{op}:")))
+    }
+    let joins = draw("join_coercion", 300, 21187).join("\n");
+    for op in ["str", "ary", "fallback", "bad_str", "bad_ary", "second"] {
+        assert!(joins.contains(&format!(":{op}:")))
+    }
+    assert!(draw("slice_literal", 300, 21187).iter().any(|s| {
+        hex::decode(&s.rsplit(':').next().unwrap()[1..])
+            .unwrap()
+            .contains(&0)
+    }));
+}
+#[test]
+fn incompatible_scan_does_not_stop_the_worker() {
+    let r = replies("text", &["binary:c3a9:ff", "binary:61:61"]);
+    assert_eq!(r[0], "incompatible encoding");
+    assert!(r[1].starts_with('['));
+}
+#[test]
+fn exact_join_and_format_encodings() {
+    let r = replies(
+        "collections",
+        &[
+            "join_encoding:0:12",
+            "join_encoding:0:1",
+            "join_encoding:0:2",
+            "join_encoding:0:8,4",
+        ],
+    );
+    for (i, label) in [
+        "US-ASCII",
+        "UTF-8",
+        "ASCII-8BIT",
+        "Encoding::CompatibilityError",
+    ]
+    .iter()
+    .enumerate()
+    {
+        assert!(r[i].contains(label))
+    }
+    for op in ["sprintf", "%"] {
+        let lines = [
+            "%s:u61:ascii",
+            "%s:u61:utf8",
+            "%s:u61:bin",
+            "%c:i128:ascii",
+            "%c:i256:ascii",
+        ]
+        .map(|f| format!("format_encoding:{op}:{f}"));
+        assert_eq!(
+            replies("collections", &lines.each_ref().map(String::as_str)),
+            [
+                "value:[[97], :\"US-ASCII\", true]",
+                "value:[[97], :\"UTF-8\", true]",
+                "value:[[97], :\"ASCII-8BIT\", true]",
+                "value:[[128], :\"ASCII-8BIT\", true]",
+                "error:RangeError"
+            ]
+        )
+    }
+}
+#[test]
+fn literal_deletion() {
+    assert_eq!(
+        replies(
+            "encoding",
+            &[
+                "slice_literal:utf8:u610062:u62",
+                "slice_literal:utf8:u610062:u0078",
+                "slice_literal:utf8:u610062:u"
+            ]
+        ),
+        [
+            "value:[[[98], :\"UTF-8\", true], [[97, 0], :\"UTF-8\", true]]",
+            "value:[nil, [[97, 0, 98], :\"UTF-8\", true]]",
+            "value:[[[], :\"UTF-8\", true], [[97, 0, 98], :\"UTF-8\", true]]"
+        ]
+    );
+}
+#[test]
+fn substitution() {
+    assert_eq!(
+        replies(
+            "encoding",
+            &[
+                "sub_encoding:indexed:match:bin:b:u61",
+                "sub_encoding:gsub:empty:ascii:u78:u61",
+                "sub_encoding:sub:match:utf8:uc3a978:bff",
+                "sub_encoding:indexed:match:ascii:u78:uc3a9"
+            ]
+        ),
+        [
+            "value:[[], :\"ASCII-8BIT\", true]",
+            "value:[[97, 120, 97], :\"US-ASCII\", true]",
+            "error:Encoding::CompatibilityError",
+            "value:[[195, 169], :\"UTF-8\", true]"
+        ]
+    );
+}
+#[test]
+fn join_conversions() {
+    assert_eq!(
+        replies(
+            "encoding",
+            &[
+                "join_coercion:str:b61:u",
+                "join_coercion:ary:b61:u",
+                "join_coercion:fallback:b61:u",
+                "join_coercion:bad_str:u61:u",
+                "join_coercion:bad_ary:u61:u",
+                "join_numeric:int:bff:1",
+                "join_numeric:boxed_float:bff:1,2"
+            ]
+        ),
+        [
+            "value:[[:to_str, :to_str], [[97], :\"ASCII-8BIT\", true]]",
+            "value:[[:to_str, :to_str, :to_ary], [[97], :\"US-ASCII\", true]]",
+            "value:[[:to_str, :to_str, :to_ary, :to_s], [[97], :\"ASCII-8BIT\", true]]",
+            "error:TypeError",
+            "error:TypeError",
+            "value:[[49], :\"US-ASCII\", true]",
+            "value:[[48, 46, 53, 255, 49, 46, 48], :\"ASCII-8BIT\", true]"
+        ]
+    );
+}
+#[test]
+fn rejected_cut() {
+    assert_eq!(
+        replies(
+            "encoding",
+            &[
+                "slice_literal:utf8:uc3a9:ba9",
+                "slice_literal:bin:bff:uc3a9"
+            ]
+        ),
+        [
+            "value:[:\"Encoding::CompatibilityError\", [[195, 169], :\"UTF-8\", true]]",
+            "value:[:\"Encoding::CompatibilityError\", [[255], :\"ASCII-8BIT\", true]]"
+        ]
+    );
+}
+fn observe(request: &str) -> Vec<String> {
+    let lines = replies("state", &[request]);
+    let code = suites::standalone(request).unwrap();
+    assert_eq!(ruby(&code, &[]), lines);
+    lines[0].split('|').map(String::from).collect()
+}
+#[test]
+fn snapshots_and_reproducers() {
+    let frozen = observe("array_state:pair:freeze,push,dup,push");
+    assert_eq!(frozen.len(), 4);
+    assert!(frozen[1].contains("FrozenError"));
+    assert!(!frozen[3].contains("Error") && frozen[3].contains("1, 2, 3"));
+    assert!(observe("string_state:ascii:bad_replacement")[0].contains("ArgumentError"));
+    assert!(!observe("string_state:ascii:valid,bad_replacement")[1].contains("ArgumentError"));
+    assert!(observe("hash_state:pair:dup,transform")[1].contains("20"));
+    let nested = observe("nested_state:pair:dup,append,detach,append");
+    assert!(nested[1].contains("\"ax\"") && nested[3].contains("\"zx\""));
+    assert!(suites::standalone("hash_walk:pair:unknown").is_err());
+}
+#[test]
+fn cursors_and_exhaustion() {
+    let array = observe("cursor_state:pair:peek,next,next,next,rewind,next");
+    assert!(array[3].contains("StopIteration"));
+    assert_eq!(array[0], array[5]);
+    let copied = observe("cursor_state:single:next,next,copy_next");
+    assert_eq!(copied[0], copied[2]);
+    let hash = observe("hash_cursor:pair:next,insert,update,next");
+    assert!(hash[1].contains("RuntimeError") && hash[3].contains("2, 3"));
+    assert!(observe("hash_cursor:pair:next,delete,next")[2].contains("StopIteration"));
+}
+#[test]
+fn live_walks_preserve_the_external_cursor() {
+    assert_eq!(
+        observe("array_walk:pair:peek,sum,next,next"),
+        [
+            r#"["1", [1, 2]]"#,
+            r#"["1", [1, 0]]"#,
+            r#"["1", [1, 0]]"#,
+            r#"["0", [1, 0]]"#
+        ]
+    );
+    assert_eq!(
+        observe("hash_walk:pair:peek,map,next,next"),
+        [
+            r#"["[1, 1]", {1 => 1, 2 => 2}]"#,
+            r#"["[1, 0]", {1 => 1, 2 => 0}]"#,
+            r#"["[1, 1]", {1 => 1, 2 => 0}]"#,
+            r#"["[2, 0]", {1 => 1, 2 => 0}]"#
+        ]
+    );
+    let r = observe("hash_walk:pair:insert,insert_after");
+    assert!(r[0].contains("RuntimeError") && r[1].contains("3 => 7"));
+    assert_eq!(
+        observe("hash_indexed:pair:peek_values,inline,next_values,next_values"),
+        [
+            r#"["[[1, 1], 0]", {1 => 1, 2 => 2}]"#,
+            r#"["[[1, 1], [2, 9]]", {1 => 1, 2 => 9}]"#,
+            r#"["[[1, 1], 0]", {1 => 1, 2 => 9}]"#,
+            r#"["[[2, 9], 1]", {1 => 1, 2 => 9}]"#
+        ]
+    );
+    assert!(observe("hash_indexed:pair:delete")[0].contains("\"[[1, 1]]\""));
+    assert!(observe("hash_indexed:pair:insert")[0].contains("RuntimeError"));
+    assert!(observe("hash_indexed:pair:stored")[0].contains("[2, 9]"));
+}
+#[test]
+fn fresh_example_reports() {
+    use std::os::unix::fs::PermissionsExt;
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    let stub = dir.join("stub");
+    fs::write(&stub, "#!/bin/sh\nexit 1\n").unwrap();
+    fs::set_permissions(&stub, fs::Permissions::from_mode(0o755)).unwrap();
+    fs::create_dir(dir.join("examples")).unwrap();
+    fs::write(dir.join("examples/case.rb"), "p 1\n").unwrap();
+    fs::write(dir.join("examples/case.txt"), "spinel diff: output-diff\n").unwrap();
+    let status = Command::new("bash")
+        .arg(concat!(env!("CARGO_MANIFEST_DIR"), "/examples.sh"))
+        .current_dir(dir)
+        .env("SPINEL", stub)
+        .env("REPORTS", dir)
+        .env("STRICT", "0")
+        .output()
+        .unwrap()
+        .status;
+    assert_eq!(status.code(), Some(2));
+}

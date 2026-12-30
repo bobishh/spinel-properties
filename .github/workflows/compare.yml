@@ -1,0 +1,63 @@
+name: Compare Spinel with CRuby
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '23 4 * * 1'
+  workflow_dispatch:
+    inputs:
+      cases:
+        description: Draws per family
+        default: '1000'
+      seed:
+        description: Base Hegel seed
+        default: '20608'
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
+        with:
+          ruby-version: '4.0.6'
+      - name: Test and build the Rust runner
+        run: |
+          cargo test --release --locked
+          cargo build --release --locked
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: matz/spinel
+          ref: master
+          path: .work/spinel
+          persist-credentials: false
+      - name: Build Spinel
+        working-directory: .work/spinel
+        run: |
+          echo "Spinel revision $(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
+          make deps
+          make -j"$(nproc)" all
+          echo "$PWD/bin" >> "$GITHUB_PATH"
+      - name: Check standalone Ruby examples
+        run: bash examples.sh
+      - name: Generate and compare
+        env:
+          CASES: ${{ inputs.cases || '1000' }}
+          SEED: ${{ inputs.seed || github.run_number }}
+        run: target/release/spinel-properties
+      - name: Save reports and Ruby reproducers
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: comparison
+          path: |
+            reports/**/*.json
+            reports/**/*.md
+            reports/**/*.txt
+            reports/**/*.rb

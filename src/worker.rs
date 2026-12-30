@@ -1,0 +1,152 @@
+use anyhow::{Context, Result, bail, ensure};
+use std::io::{BufRead, BufReader, Write};
+use std::path::Path;
+use std::process::{Child, Command, Stdio};
+use std::sync::mpsc::{Receiver, RecvTimeoutError, sync_channel};
+use std::time::Duration;
+use wait_timeout::ChildExt;
+
+pub fn compile(spinel: &str, source: &Path, output: &Path) -> Result<()> {
+    let mut child = Command::new(spinel)
+        .arg(source)
+        .arg("-o")
+        .arg(output)
+        .spawn()?;
+    match child.wait_timeout(Duration::from_secs(180))? {
+        Some(status) => ensure!(status.success(), "Spinel compilation failed: {status}"),
+        None => {
+            let _ = child.kill();
+            child.wait()?;
+            bail!("Spinel compilation timed out")
+        }
+    }
+    Ok(())
+}
+
+// Drain stdout while writing each batch, including workers with large replies.
+struct Peer {
+    child: Child,
+    replies: Receiver<std::io::Result<String>>,
+}
+impl Peer {
+    fn start(command: &mut Command) -> Result<Self> {
+        let mut child = command
+            .env("TZ", "UTC")
+            .env("RUBYOPT", "-EUTF-8")
+            .env(
+                "LC_ALL",
+                if cfg!(target_os = "macos") {
+                    "en_US.UTF-8"
+                } else {
+                    "C.UTF-8"
+                },
+            )
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .spawn()?;
+        let out = child.stdout.take().unwrap();
+        let (tx, replies) = sync_channel(64);
+        std::thread::spawn(move || {
+            for line in BufReader::new(out).lines() {
+                if tx.send(line).is_err() {
+                    break;
+                }
+            }
+        });
+        Ok(Self { child, replies })
+    }
+    fn send(&mut self, bytes: &[u8]) -> Result<()> {
+        self.child.stdin.as_mut().unwrap().write_all(bytes)?;
+        Ok(())
+    }
+    fn read(&self) -> Result<String> {
+        match self.replies.recv_timeout(Duration::from_secs(10)) {
+            Ok(reply) => Ok(reply?),
+            Err(RecvTimeoutError::Disconnected) => bail!("worker exited without a reply"),
+            Err(RecvTimeoutError::Timeout) => bail!("worker timed out"),
+        }
+    }
+}
+impl Drop for Peer {
+    fn drop(&mut self) {
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+    }
+}
+
+pub struct Workers {
+    reference: Peer,
+    candidate: Peer,
+}
+impl Workers {
+    pub fn start(ruby: &str, source: &Path, binary: &Path) -> Result<Self> {
+        Ok(Self {
+            reference: Peer::start(
+                Command::new(ruby)
+                    .arg("--enable-frozen-string-literal")
+                    .arg(source),
+            )?,
+            candidate: Peer::start(&mut Command::new(binary))?,
+        })
+    }
+    pub fn send(&mut self, requests: &[String]) -> Result<()> {
+        let mut stream = String::new();
+        for input in requests {
+            ensure!(
+                !input.contains(['\r', '\n']),
+                "Request spans multiple lines"
+            );
+            stream += input;
+            stream.push('\n');
+        }
+        self.reference
+            .send(stream.as_bytes())
+            .context("CRuby write")?;
+        self.candidate
+            .send(stream.as_bytes())
+            .context("Spinel write")
+    }
+    pub fn read(&self) -> Result<(String, String)> {
+        Ok((
+            self.reference.read().context("CRuby")?,
+            self.candidate.read().context("Spinel")?,
+        ))
+    }
+}
+
+#[cfg(test)]
+impl Workers {
+    pub(super) fn scripts(reference: &Path, candidate: &Path) -> Self {
+        let ruby = |p: &Path| Peer::start(Command::new("ruby").arg(p)).unwrap();
+        Self {
+            reference: ruby(reference),
+            candidate: ruby(candidate),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn ruby(script: &str) -> Peer {
+        Peer::start(Command::new("ruby").args(["-e", script])).unwrap()
+    }
+    #[test]
+    fn line_protocol() {
+        let mut workers = Workers {
+            reference: ruby("STDOUT.sync=true; STDIN.each_line { |s| puts s }"),
+            candidate: ruby("STDOUT.sync=true; STDIN.each_line { |s| puts s.upcase }"),
+        };
+        assert!(workers.send(&["one\ntwo".into()]).is_err());
+        workers
+            .send(&["".into(), "abc".into(), "σ".into()])
+            .unwrap();
+        assert_eq!(workers.read().unwrap(), ("".into(), "".into()));
+        assert_eq!(workers.read().unwrap(), ("abc".into(), "ABC".into()));
+        assert_eq!(workers.read().unwrap(), ("σ".into(), "Σ".into()));
+    }
+    #[test]
+    fn eof_is_an_error() {
+        assert!(ruby("exit 1").read().is_err())
+    }
+}

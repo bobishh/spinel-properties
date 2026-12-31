@@ -8,7 +8,12 @@ use wait_timeout::ChildExt;
 
 const WORKER_TIMEOUT: Duration = Duration::from_secs(10);
 
-pub fn compile(spinel: &str, source: &Path, output: &Path) -> Result<()> {
+pub fn prepare(spinel: &str, source: &Path, output: &Path, interpreted: bool) -> Result<Command> {
+    if interpreted {
+        let mut candidate = Command::new(spinel);
+        candidate.arg(source);
+        return Ok(candidate);
+    }
     let mut child = Command::new(spinel)
         .arg(source)
         .arg("-o")
@@ -22,7 +27,7 @@ pub fn compile(spinel: &str, source: &Path, output: &Path) -> Result<()> {
             bail!("Spinel compilation timed out")
         }
     }
-    Ok(())
+    Ok(Command::new(output))
 }
 
 // Drain stdout while writing each batch, including workers with large replies.
@@ -97,14 +102,14 @@ pub struct Workers {
     candidate: Peer,
 }
 impl Workers {
-    pub fn start(ruby: &str, source: &Path, binary: &Path) -> Result<Self> {
+    pub fn start(ruby: &str, source: &Path, candidate: &mut Command) -> Result<Self> {
         Ok(Self {
             reference: Peer::start(
                 Command::new(ruby)
                     .arg("--enable-frozen-string-literal")
                     .arg(source),
             )?,
-            candidate: Peer::start(&mut Command::new(binary))?,
+            candidate: Peer::start(candidate)?,
         })
     }
     pub fn send(&mut self, requests: &[String]) -> Result<()> {

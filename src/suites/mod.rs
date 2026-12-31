@@ -2,9 +2,11 @@ mod boundaries;
 mod chains;
 mod collections;
 mod compatibility;
+mod deferred;
 mod dispatch;
 mod encoding;
 mod language;
+mod limits;
 mod records;
 mod sequences;
 mod state;
@@ -12,6 +14,7 @@ mod string_edges;
 mod text;
 mod values;
 mod walks;
+mod yields;
 
 use hegel::{Database, Hegel, Settings, TestCase, generators as g};
 pub use state::standalone;
@@ -58,6 +61,9 @@ pub static SUITES: &[Suite] = &[
     worker!(walks),
     worker!(language),
     worker!(values),
+    worker!(limits),
+    worker!(deferred),
+    worker!(yields),
 ];
 
 impl Suite {

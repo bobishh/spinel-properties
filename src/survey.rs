@@ -64,7 +64,10 @@ impl Difference {
                 };
                 format!("{op}/{}/{outcome}", &v[3][..1])
             }
-            "sub_encoding" => v[1..4].join("/"),
+            "sub_encoding" | "lazy_limit" => v[1..4].join("/"),
+            "transform_arity" => format!("{op}/{}/{}", v[2], v[5]),
+            "deferred_hash" | "boxed_walk" => format!("{op}/{}", v[3]),
+            "yield_shape" => format!("{op}/{}", v[2]),
             "join_coercion" => format!("{op}/{}", v[4]),
             "format_encoding" => {
                 let mut key = format!("{op}/{}/{}", v[2], v[4]);
@@ -389,6 +392,19 @@ mod tests {
             .bucket("collections")
         };
         for (a, b) in [
+            (
+                "lazy_limit:upto:complex:next:1:2:0",
+                "lazy_limit:upto:complex:size:1:2:0",
+            ),
+            ("yield_shape:map:array:1:2", "yield_shape:map:many:1:2"),
+            (
+                "transform_arity:values:nil:1:2:1",
+                "transform_arity:values:nil:1:2:2",
+            ),
+            (
+                "boxed_walk:each:1,2:write:7",
+                "boxed_walk:each:1,2:delete:0",
+            ),
             (
                 "slice_literal:utf8:uc3a9:ba9",
                 "slice_literal:utf8:uc3a9:bff",

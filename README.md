@@ -14,9 +14,9 @@ CASES=1000 SEED=20608 target/release/spinel-properties
 bash examples.sh
 ~~~
 
-The default run compares 82 families. Use `--list` to list all 95 names and `--all` to include the compiler regression suites. Some Spinel revisions emit invalid C for Complex comparisons or boxed arguments. The runner treats a failed build as an error, so the default survey leaves the two affected programs out. Selecting any family by name compiles its entire suite.
+The default run compares 90 families. Use `--list` to list all 103 names and `--all` to include the compiler regression suites. Some Spinel revisions emit invalid C for Complex comparisons or boxed arguments. The runner treats a failed build as an error, so the default survey leaves the two affected programs out. Selecting any family by name compiles its entire suite.
 
-Pass family names to narrow the run. Set `SPINEL` to a specific compiler executable, `RUBY` to the reference interpreter for the survey, or `REPORTS` to an output directory. The standalone examples use `spinel diff` and the Ruby on PATH. Each invocation writes fresh reports under `examples-*` in the output directory.
+Pass family names to narrow the run. Set `SPINEL` to a specific compiler executable, `RUBY` to the reference interpreter for the survey, or `REPORTS` to an output directory. Set `FLUXPINEL` to the path of the Fluxpinel executable to run the same suites directly in the interpreter. This takes precedence over `SPINEL`. The report records the selected executable’s version. The standalone examples use `spinel diff` and the Ruby on PATH. Each invocation writes fresh reports under `examples-*` in the output directory.
 
 ```sh
 target/release/spinel-properties clusters literal binary
@@ -34,6 +34,10 @@ CASES=10000 SEED=931207 target/release/spinel-properties escape_pipeline escaped
 CASES=10000 SEED=931207 target/release/spinel-properties array_future hash_future hash_insert stored_index symbol_range closed_queue
 CASES=10000 SEED=931207 target/release/spinel-properties writer_route nil_control boolean_trace unpack_rest ensure_flow pattern_guard
 CASES=10000 SEED=931207 target/release/spinel-properties rational_ops integer_division complex_parts float_relation calendar stream_offset
+CASES=10000 SEED=931207 target/release/spinel-properties lazy_limit stored_bound range_convert
+CASES=10000 SEED=931207 target/release/spinel-properties deferred_hash boxed_walk transform_arity
+CASES=10000 SEED=931207 target/release/spinel-properties yield_shape yield_reply
+FLUXPINEL=fluxpinel CASES=10000 SEED=931207 target/release/spinel-properties yield_shape yield_reply
 STRICT=1 target/release/spinel-properties array_state
 spinel diff examples/frozen_append.rb
 ```
@@ -58,12 +62,19 @@ The default survey collects differences as data. Use `STRICT=1` to exit with sta
 | [Walks](src/suites/walks.rs) | Stored enumerators over mutable arrays and hashes, indexed walks with offsets, Symbol range membership and closed queues |
 | [Language](src/suites/language.rs) | IO writer calls, nullable arguments, short-circuit evaluation, rest assignment, rescue and ensure, and pattern guards |
 | [Values](src/suites/values.rs) | Rational and Complex arithmetic, signed division, Integer/Float comparisons, time zone offsets and StringIO byte positions |
+| [Limits](src/suites/limits.rs) | When bound comparisons raise, exact Integer endpoints of stored Float ranges, and string conversion during membership tests |
+| [Deferred calls](src/suites/deferred.rs) | Hash edits before enumeration, nullable enumerators, delayed argument checks and the arguments exposed by NoMethodError |
+| [Generator yields](src/suites/yields.rs) | Empty yields, one Array versus separate arguments, block results, early exit and ensure execution |
 
 The dispatch and language programs open their own source read-only to observe IO positions. `writer_route` records both the value of an assignment or method call and the resulting position or line number. The queue probes only pass integers, which always request a nonblocking read in Ruby. The numeric probes compare packed Float bytes, including the sign of zero. `mixed_bound` and `float_relation` include integers around 2⁵³, where conversion to Float can round the boundary.
 
 `escape_pipeline` records both the translated and escaped strings. `escaped_scan` checks whether escaping the subject affects a later scrub with an invalid replacement. `scrub_origin` passes an Integer as the replacement, so a TypeError reveals when Ruby tried to convert it. The `setbyte` case mutates a freshly decoded string. The `checked_setbyte` case calls `valid_encoding?` before mutation. Both record the resulting bytes even on failure. `pack_target` checks buffer identity, bytes, exact encoding and validity.
 
 `array_future` and `hash_future` compare the values yielded by a stored enumerator with the collection after its block changes or removes the second item. A read-only case leaves that item intact. `hash_insert` tries to add a fresh key and records the exception and final hash. `stored_index` changes the next element from the first yield of a stored `map` or `each` enumerator with a signed index offset.
+
+`lazy_limit` distinguishes a failure during Enumerator construction from one on `first`, `next` or `size`. `stored_bound` checks the same range through `end`, `last`, `cover?`, `max` and `clamp`, including offsets on either side of 2⁵³. `range_convert` counts conversions as well as checking membership.
+
+`yield_shape` mixes two steps in one generator. It passes the result through the normal output encoder, so an internal marker that accidentally unpacks an Array a second time changes the reply. `yield_reply` checks the return value and cleanup log. `deferred_hash` mutates the source between construction and consumption. `boxed_walk` observes both a block walk and the external cursor, or the point where an invalid argument raises. `transform_arity` records evaluation order, exception details and the receiver after the call.
 
 The `scrub_boxed` family reads a String from a mixed Array so the compiler has to check its type at runtime. It compares the invalid byte sequences passed to the block, the result bytes, encoding and validity, and the exception class. Calls use a block alone, a block with `nil`, or a block with a replacement argument. The separate `str_scrub_conv` family also exercises blockless calls.
 
@@ -93,7 +104,7 @@ spinel state.rb -o ./state-replay
 spinel diff hash_cursor-1.rb
 ```
 
-The runner keeps the shortest observed request per operation. Text probes retain up to 16 operations or patterns per family in discovery order. Formatting probes group by operator and format string. `format_encoding` also separates format encodings and integer ranges for `%c`. Numeric probes separate CRuby integer results outside the signed 64-bit range. Stateful probes group requests by initial state and first differing operation. For stateful cases it also deletes steps while preserving that operation as the first disagreement and emits a standalone Ruby candidate. Check the standalone program independently before reporting a compiler bug. Removing dispatch can change type inference.
+The runner keeps the shortest observed request per operation. It separates limit reads by type and reader, transform calls by receiver and argument count, stored walks by edit, and generator steps by yield shape. Text probes retain up to 16 operations or patterns per family in discovery order. Formatting probes group by operator and format string. `format_encoding` also separates format encodings and integer ranges for `%c`. Numeric probes separate CRuby integer results outside the signed 64-bit range. Stateful probes group requests by initial state and first differing operation. For stateful cases it also deletes steps while preserving that operation as the first disagreement and emits a standalone Ruby candidate. Check the standalone program independently before reporting a compiler bug. Removing dispatch can change type inference.
 
 Draws can repeat. Several differences can have one cause, and [Spinel documents intentional differences](https://github.com/matz/spinel/blob/master/docs/limitations.md), including integer overflow policy and encoding support. The typed-value probes group US-ASCII results with UTF-8. Text probes, `format_encoding` and `join_encoding` retain the exact encoding label. `format_encoding` compares bytes and validity for `sprintf` and String#% with US-ASCII, UTF-8 and binary formats. `join_encoding` checks bytes, encoding and validity for mixed and nested arrays, including empty strings and invalid US-ASCII bytes. The original `literal` probe combines deletion and substitution. Use `slice_literal` to isolate deletion and include NUL in the needle as well as the receiver.
 

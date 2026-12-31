@@ -57,7 +57,7 @@ fn families_are_unique_and_repeatable() {
         }
         assert_eq!(ruby(&s.source(), &inputs).len(), inputs.len());
     }
-    assert_eq!(names.len(), 95);
+    assert_eq!(names.len(), 103);
 }
 #[test]
 fn generative_coverage() {
@@ -453,10 +453,10 @@ fn string_returns_and_failures_keep_exact_labels() {
 #[test]
 fn selection_keeps_compiler_regressions_replayable() {
     let standard = selected_families(&[]).unwrap();
-    assert_eq!(standard.len(), 82);
+    assert_eq!(standard.len(), 90);
     assert!(standard.contains(&"first_join"));
     assert!(!standard.contains(&"compare_limit"));
-    assert_eq!(selected_families(&["--all".into()]).unwrap().len(), 95);
+    assert_eq!(selected_families(&["--all".into()]).unwrap().len(), 103);
     assert_eq!(
         selected_families(&["compare_limit".into()]).unwrap(),
         ["compare_limit"]
@@ -467,6 +467,20 @@ fn selection_keeps_compiler_regressions_replayable() {
 #[test]
 fn generated_edges_cover_call_forms() {
     for (family, forms) in [
+        ("lazy_limit", "upto downto"),
+        ("stored_bound", "inclusive exclusive"),
+        ("range_convert", "include member"),
+        ("yield_shape", "map find find_index with_index each"),
+        ("yield_reply", "with_index each_with_index each break"),
+        (
+            "deferred_hash",
+            "slice cons reverse entry select filter reject",
+        ),
+        (
+            "boxed_walk",
+            "each map indexed nil hash_size hash_next hash_each",
+        ),
+        ("transform_arity", "keys keys_bang values values_bang"),
         ("escape_pipeline", "escape quote"),
         ("escaped_scan", "escape quote unchecked"),
         ("scrub_origin", "setbyte checked_setbyte join copy checked"),
@@ -714,4 +728,95 @@ fn cross_operation_contracts() {
             assert_eq!(reply, *expected, "{input}");
         }
     }
+}
+
+#[test]
+fn stored_limits_observe_construction_and_consumption() {
+    assert_eq!(
+        replies(
+            "limits",
+            &[
+                "lazy_limit:upto:complex:next:1:1:0",
+                "lazy_limit:downto:complex:size:2:1:1",
+                "lazy_limit:upto:integer:first:3:5:0",
+                "lazy_limit:downto:string:next:4:1:0",
+                "stored_bound:inclusive:9007199254740993:9007199254740994",
+                "stored_bound:exclusive:9007199254740993:9007199254740992",
+                "range_convert:include:98:97:97",
+                "range_convert:member:97:100:99",
+            ]
+        ),
+        [
+            "value:[:created, :NoMethodError]",
+            "value:[:created, :NoMethodError]",
+            "value:[:created, 3]",
+            "value:[:created, :ArgumentError]",
+            "value:[9007199254740993, 9007199254740993, false, 9007199254740993, 9007199254740993]",
+            "value:[9007199254740993, 9007199254740993, true, :TypeError, :ArgumentError]",
+            "value:[true, 1]",
+            "value:[true, 1]",
+        ]
+    );
+}
+
+#[test]
+fn generator_steps_keep_their_arity_and_return_value() {
+    assert_eq!(
+        replies(
+            "yields",
+            &[
+                "yield_shape:with_index:many:4:5",
+                "yield_shape:find:many:4:5",
+                "yield_shape:each:empty:4:5",
+                "yield_reply:with_index:1:2:0",
+                "yield_reply:break:3:4:5",
+            ]
+        ),
+        [
+            "value:[[:start, 0], [[4, 5], 1]]",
+            "value:[4, 5]",
+            "value:[[:start], []]",
+            "value:[[100, 201], [:ensure]]",
+            "value:[[:break, 4, 6], [:ensure]]",
+        ]
+    );
+}
+
+#[test]
+fn interpreter_runs_the_source_without_compilation() {
+    let dir = tempfile::tempdir().unwrap();
+    let source = dir.path().join("sample.rb");
+    fs::write(&source, "puts STDIN.gets").unwrap();
+    let binary = dir.path().join("unused");
+    let mut cmd = worker::prepare("ruby", &source, &binary, true).unwrap();
+    let mut pair = worker::Workers::start("ruby", &source, &mut cmd).unwrap();
+    pair.send(&["one".into()]).unwrap();
+    assert_eq!(pair.read().unwrap(), ("one".into(), "one".into()));
+    pair.finish().unwrap();
+    assert!(!binary.exists());
+}
+
+#[test]
+fn deferred_calls_preserve_state_and_arguments() {
+    assert_eq!(
+        replies(
+            "deferred",
+            &[
+                "deferred_hash:slice:1,2:insert:9:2",
+                "deferred_hash:select:1,2:write:9:1",
+                "boxed_walk:indexed:1,2:write:7",
+                "boxed_walk:hash_each:1,2:read:42",
+                "transform_arity:values_bang:nil:1:7:1",
+                "transform_arity:keys_bang:hash:1:7:2",
+            ]
+        ),
+        [
+            r#"value:[2, [[[0, 1], [1, 2]], [[2, 9]]], ["hash", [[0, 1], [1, 2], [2, 9]]]]"#,
+            r#"value:[2, ["hash", [[0, 1], [1, 9]]], ["hash", [[0, 1], [1, 9]]]]"#,
+            "value:[[1, 0], [[1, 0], [7, 1]], [1, 0], [1, 7]]",
+            r#"value:[:hash_each, :ArgumentError, [], ["hash", [[0, 1], [1, 2]]]]"#,
+            "value:[[:transform_values!, [7], true], [:one], nil]",
+            r#"value:[:ArgumentError, [:one, :two], ["hash", [[1, 7]]]]"#,
+        ]
+    );
 }

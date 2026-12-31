@@ -101,7 +101,10 @@ fn run() -> Result<u8> {
         "Invalid case count or seed"
     );
     let ruby = setting("RUBY", "ruby");
-    let spinel = setting("SPINEL", "spinel");
+    let (spinel, interpreted) = match env::var("FLUXPINEL") {
+        Ok(path) => (path, true),
+        Err(_) => (setting("SPINEL", "spinel"), false),
+    };
     let mut report = Report {
         ruby: version(&ruby)?,
         spinel: version(&spinel)?,
@@ -129,10 +132,10 @@ fn run() -> Result<u8> {
         let binary = dir.join(suite.name);
         let source = binary.with_extension("rb");
         fs::write(&source, suite.source())?;
-        worker::compile(&spinel, &source, &binary)?;
+        let mut candidate = worker::prepare(&spinel, &source, &binary, interpreted)?;
         let effective = seed + index as u64;
         for name in families {
-            let workers = worker::Workers::start(&ruby, &source, &binary)?;
+            let workers = worker::Workers::start(&ruby, &source, &mut candidate)?;
             let inputs = suite.requests(name, effective, cases);
             let result = survey::survey(suite.name, name, effective, &inputs, workers);
             for (i, diff) in result.examples.iter().enumerate() {

@@ -34,7 +34,7 @@ STRICT=1 target/release/spinel-properties array_state
 spinel diff examples/frozen_append.rb
 ```
 
-The default survey collects differences as data. Use `STRICT=1` to exit with status 1 on any difference. Build failures, missing replies and timeouts fail the run in either mode. A worker error stops that family and is reported separately.
+The default survey collects differences as data. Use `STRICT=1` to exit with status 1 on any difference. Build failures and worker errors exit with status 2 in either mode. Each worker must return exactly one reply per request. After the last comparison or reduction, the runner closes both input streams and allows ten seconds for both workers to close stdout and exit successfully. Missing or extra replies, timeouts and failed exits appear in `workerError`. A shutdown error has an empty `input` because it applies to the whole family.
 
 ## What the probes observe
 

@@ -132,9 +132,9 @@ fn run() -> Result<u8> {
         worker::compile(&spinel, &source, &binary)?;
         let effective = seed + index as u64;
         for name in families {
-            let mut workers = worker::Workers::start(&ruby, &source, &binary)?;
+            let workers = worker::Workers::start(&ruby, &source, &binary)?;
             let inputs = suite.requests(name, effective, cases);
-            let result = survey::survey(suite.name, name, effective, &inputs, &mut workers);
+            let result = survey::survey(suite.name, name, effective, &inputs, workers);
             for (i, diff) in result.examples.iter().enumerate() {
                 let stem = dir.join(format!("{name}-{}", i + 1));
                 fs::write(stem.with_extension("txt"), format!("{}\n", diff.input))?;

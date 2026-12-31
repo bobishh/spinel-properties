@@ -155,7 +155,7 @@ pub fn survey(
     family: &str,
     seed: u64,
     inputs: &[String],
-    workers: &mut Workers,
+    mut workers: Workers,
 ) -> ResultRow {
     let state = suite == "state";
     let mut row = ResultRow {
@@ -226,6 +226,14 @@ pub fn survey(
             }
         }
     }
+    if row.worker_error.is_none()
+        && let Err(e) = workers.finish()
+    {
+        row.worker_error = Some(WorkerError {
+            input: String::new(),
+            message: format!("{e:#}"),
+        });
+    }
     row
 }
 
@@ -241,8 +249,54 @@ mod tests {
         let candidate = dir.path().join("candidate.rb");
         fs::write(&reference,"STDOUT.sync=true; STDIN.each_line { |s| puts s.chomp.split(':').last.split(',').map { 'ok' }.join('|') }").unwrap();
         fs::write(&candidate, script).unwrap();
-        let mut peers = Workers::scripts(&reference, &candidate);
-        survey(suite, name, 2, &requests, &mut peers)
+        let peers = Workers::scripts(&reference, &candidate);
+        survey(suite, name, 2, &requests, peers)
+    }
+    #[test]
+    fn a_matching_last_reply_does_not_hide_worker_failure() {
+        for (script, reason) in [
+            ("STDIN.gets; puts 'ok'; puts 'extra'; exit 1", "extra reply"),
+            (
+                "STDOUT.sync=true; STDIN.each_line { puts 'ok' }; print 'tail'",
+                "extra reply",
+            ),
+            (
+                "STDOUT.sync=true; STDIN.each_line { puts 'ok' }; exit 7",
+                "7",
+            ),
+        ] {
+            let row = run("text", "captures", vec!["captures:61:62".into()], script);
+            assert_eq!((row.draws, row.mismatches), (1, 0));
+            let report = Report {
+                ruby: "ruby".into(),
+                spinel: "spinel".into(),
+                cases: 1,
+                seed: 2,
+                results: vec![row],
+            };
+            assert_eq!(report.status(false), 2, "{script}");
+            assert_eq!(report.status(true), 2, "{script}");
+            let json = serde_json::to_value(&report).unwrap();
+            let message = json["results"][0]["workerError"]["message"]
+                .as_str()
+                .unwrap();
+            assert!(
+                message.contains("Spinel") && message.contains(reason),
+                "{message}"
+            );
+        }
+    }
+    #[test]
+    fn shutdown_preserves_reduced_examples() {
+        let row = run(
+            "state",
+            "array_state",
+            vec!["array_state:pair:shift,push".into()],
+            "STDOUT.sync=true; STDIN.each_line { |s| puts s.include?('shift') ? 'ok|bad' : 'bad' }; exit 7",
+        );
+        assert_eq!(row.examples[0].input, "array_state:pair:push");
+        assert_eq!(row.mismatches, 1);
+        assert!(row.worker_error.unwrap().message.contains("7"));
     }
     #[test]
     fn survey_preserves_failures_and_reduces_state() {

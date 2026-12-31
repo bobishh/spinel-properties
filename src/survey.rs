@@ -271,6 +271,7 @@ mod tests {
             let row = run("text", "captures", vec!["captures:61:62".into()], script);
             assert_eq!((row.draws, row.mismatches), (1, 0));
             let report = Report {
+                build_errors: vec![],
                 ruby: "ruby".into(),
                 spinel: "spinel".into(),
                 cases: 1,
@@ -319,6 +320,7 @@ mod tests {
         assert!(r.mismatches > 0 && r.mismatches < 200);
         assert!(r.examples.iter().all(|d| d.input.ends_with(":push")));
         let mut report = Report {
+            build_errors: vec![],
             ruby: "ruby".into(),
             spinel: "spinel".into(),
             cases: 200,

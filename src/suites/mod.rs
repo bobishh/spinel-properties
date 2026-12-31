@@ -13,6 +13,7 @@ mod sequences;
 mod state;
 mod string_edges;
 mod text;
+mod traces;
 mod values;
 mod walks;
 mod yields;
@@ -70,6 +71,21 @@ pub static SUITES: &[Suite] = &[
         include_str!("../../lib/worker.rb")
     ]
     .join("\n")),
+    traces::writes::SUITE,
+    traces::arguments::SUITE,
+    traces::exits::SUITE,
+    traces::objects::SUITE,
+    traces::patterns::SUITE,
+    traces::tables::SUITE,
+    traces::ordering::SUITE,
+    traces::numbers::SUITE,
+    traces::strings::SUITE,
+    traces::expressions::SUITE,
+    traces::binding_state::SUITE,
+    traces::protocols::SUITE,
+    traces::buffers::SUITE,
+    traces::scalars::SUITE,
+    traces::regressions::SUITE,
 ];
 
 impl Suite {

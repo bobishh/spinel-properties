@@ -14,12 +14,14 @@ CASES=1000 SEED=20608 target/release/spinel-properties
 bash examples.sh
 ~~~
 
-The default run compares 91 families. Use `--list` to list all 103 names and `--all` to include the compiler regression suites. Some Spinel revisions emit invalid C for Complex comparisons or boxed arguments. The runner treats a failed build as an error, so the default survey leaves the two affected programs out. Selecting any family by name compiles its entire suite.
+The default run compares 163 families. Use `--list` to list all 175 names and `--all` to include the compiler regression suites. Some Spinel revisions emit invalid C for Complex comparisons or boxed arguments. The runner treats a failed build as an error, so the default survey leaves the two affected programs out. Selecting any family by name compiles its entire suite.
 
 Pass family names to narrow the run. Set `SPINEL` to a specific compiler executable, `RUBY` to the reference interpreter for the survey, or `REPORTS` to an output directory. Set `FLUXPINEL` to the path of the Fluxpinel executable to run the same suites directly in the interpreter. This takes precedence over `SPINEL`. The report records the selected executable’s version. The standalone examples use `spinel diff` and the Ruby on PATH. Each invocation writes fresh reports under `examples-*` in the output directory.
 
 ```sh
 target/release/spinel-properties clusters literal binary
+CASES=10000 SEED=1270309 target/release/spinel-properties --all
+CASES=10000 SEED=1270309 target/release/spinel-properties indexed_rest search_rest boolean_order line_limits block_default
 CASES=6000 SEED=21191 target/release/spinel-properties join_encoding
 CASES=5000 SEED=21191 target/release/spinel-properties scrub_boxed str_scrub_conv
 CASES=1000 SEED=21196 target/release/spinel-properties array_walk hash_walk hash_cursor
@@ -42,7 +44,7 @@ STRICT=1 target/release/spinel-properties array_state
 spinel diff examples/frozen_append.rb
 ```
 
-The default survey collects differences as data. Use `STRICT=1` to exit with status 1 on any difference. Build failures and worker errors exit with status 2 in either mode. Each worker must return exactly one reply per request. After the last comparison or reduction, the runner closes both input streams and allows ten seconds for both workers to close stdout and exit successfully. Missing or extra replies, timeouts and failed exits appear in `workerError`. A shutdown error has an empty `input` because it applies to the whole family.
+The default survey collects differences as data. Use `STRICT=1` to exit with status 1 on any difference. Build failures and worker errors exit with status 2 in either mode. If a suite fails to compile, the runner records its name, selected families and error in `buildErrors`, lists those families separately in the summary and continues with the next suite. Never count a failed build as an agreement. Each worker must return exactly one reply per request. After the last comparison or reduction, the runner closes both input streams and allows ten seconds for both workers to close stdout and exit successfully. Missing or extra replies, timeouts and failed exits appear in `workerError`. A shutdown error has an empty `input` because it applies to the whole family.
 
 ## What the probes observe
 
@@ -66,6 +68,32 @@ The default survey collects differences as data. Use `STRICT=1` to exit with sta
 | [Limits](src/suites/limits.rs) | When bound comparisons raise, exact Integer endpoints of stored Float ranges, and string conversion during membership tests |
 | [Deferred calls](src/suites/deferred.rs) | Hash edits before enumeration, nullable enumerators, delayed argument checks and the arguments exposed by NoMethodError |
 | [Generator yields](src/suites/yields.rs) | Empty yields, one Array versus separate arguments, block results, early exit and ensure execution |
+
+## Trace probes
+
+The [trace generator](src/suites/traces.rs) selects an operation, two small signed integers and an index in 0–7. The second integer often equals the first or sits at a boundary. Each Ruby program returns ordered scalar observations such as the result, exception class, mutation through another reference, or the operands evaluated before an error. The programs omit `require "set"` to keep the dispatch paths for boxed calls independent of Set.
+
+| Program | Observations |
+| --- | --- |
+| [Writes](suites/writes.rb) | Indexed and attribute assignment, short-circuiting, unpacking conversions, capture and overlapping slices |
+| [Arguments](suites/arguments.rb) | Missing, nil and false values, keyword forwarding, splat conversion, Proc and lambda arity |
+| [Exits](suites/exits.rb) | Nested ensure, retry, rescue selection, loop control, catch and throw |
+| [Objects](suites/objects.rb) | Subclass selection, super, aliases, bound calls, copying, freezing and Comparable |
+| [Patterns](suites/patterns.rb) | Hash remainder, pinning, deconstruction, truthiness and case evaluation order |
+| [Tables](suites/tables.rb) | Hash defaults, identity, rehash after key mutation, merge and in-place filtering |
+| [Ordering](suites/ordering.rb) | Sort keys, array dimensions, lazy evaluation, predicate short-circuiting and Time ranges |
+| [Numbers](suites/numbers.rb) | Integer and Rational rounding, signed zero, exceptional floats, bounded sequence reads |
+| [Strings](suites/strings.rb) | Regexp state, byte and character offsets, byte splices, symbols and Unicode normalization |
+| [Expressions](suites/expressions.rb) | Interpolation, Hash spread, defined?, pre- and post-test loops, and for scope |
+| [Binding and state](suites/binding_state.rb) | Yield, captured local cells, per-instance state, safe writers and method visibility |
+| [Protocols](suites/protocols.rb) | Class values, numeric coercion, user-defined ranges and keys, reductions |
+| [Buffers](suites/buffers.rb) | Array concatenation, ASCII conversion, MatchData snapshots, StringIO half-close, find patterns |
+| [Scalars](suites/scalars.rb) | Float bit patterns and within-engine laws for seeded random streams |
+| [Regressions](suites/regressions.rb) | Optional block arguments, boolean ordering, boxed Enumerator and Range rest arguments, File line limits |
+
+The last program reads a bounded prefix of its own source. The random probes compare repeatability and range membership within each engine. They never require two engines to generate identical random numbers. The Hash probe rebuilds the index after mutating a key before using it for another lookup.
+
+## Additional observations
 
 The dispatch and language programs open their own source read-only to observe IO positions. `writer_route` records both the value of an assignment or method call and the resulting position or line number. The queue probes only pass integers, which always request a nonblocking read in Ruby. The numeric probes compare packed Float bytes, including the sign of zero. `mixed_bound` and `float_relation` include integers around 2⁵³, where conversion to Float can round the boundary.
 

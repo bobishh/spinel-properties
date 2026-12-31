@@ -20,12 +20,21 @@ fn version(cmd: &str) -> Result<String> {
 }
 
 #[derive(Serialize)]
+struct BuildError {
+    suite: &'static str,
+    families: Vec<&'static str>,
+    message: String,
+}
+
+#[derive(Serialize)]
 struct Report {
     ruby: String,
     spinel: String,
     cases: u64,
     seed: u64,
     results: Vec<ResultRow>,
+    #[serde(rename = "buildErrors", skip_serializing_if = "Vec::is_empty")]
+    build_errors: Vec<BuildError>,
 }
 impl Report {
     fn save(&self, dir: &Path) -> Result<()> {
@@ -50,13 +59,25 @@ impl Report {
                 u8::from(row.worker_error.is_some())
             );
         }
+        if !self.build_errors.is_empty() {
+            table += "\n### Could not compile (no draws)\n\n";
+            for error in &self.build_errors {
+                table += &format!(
+                    "- `{}` — {} ({})\n",
+                    error.suite,
+                    error.families.join(", "),
+                    error.message
+                );
+            }
+        }
         table
     }
     fn status(&self, strict: bool) -> u8 {
-        if self
-            .results
-            .iter()
-            .any(|r| r.worker_error.is_some() || r.draws == 0)
+        if !self.build_errors.is_empty()
+            || self
+                .results
+                .iter()
+                .any(|r| r.worker_error.is_some() || r.draws == 0)
         {
             2
         } else if strict && self.results.iter().any(|r| r.mismatches > 0) {
@@ -111,6 +132,7 @@ fn run() -> Result<u8> {
         cases,
         seed,
         results: vec![],
+        build_errors: vec![],
     };
     ensure!(report.ruby.starts_with("ruby 4.0."), "Expected CRuby 4.0.x");
     let root = env::current_dir()?.join(setting("REPORTS", "reports"));
@@ -132,7 +154,19 @@ fn run() -> Result<u8> {
         let binary = dir.join(suite.name);
         let source = binary.with_extension("rb");
         fs::write(&source, suite.source())?;
-        let mut candidate = worker::prepare(&spinel, &source, &binary, interpreted)?;
+        let mut candidate = match worker::prepare(&spinel, &source, &binary, interpreted) {
+            Ok(command) => command,
+            Err(error) => {
+                eprintln!("{}: {error:#}", suite.name);
+                report.build_errors.push(BuildError {
+                    suite: suite.name,
+                    families,
+                    message: format!("{error:#}"),
+                });
+                report.save(&dir)?;
+                continue;
+            }
+        };
         let effective = seed + index as u64;
         for name in families {
             let workers = worker::Workers::start(&ruby, &source, &mut candidate)?;

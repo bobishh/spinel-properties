@@ -57,7 +57,7 @@ fn families_are_unique_and_repeatable() {
         }
         assert_eq!(ruby(&s.source(), &inputs).len(), inputs.len());
     }
-    assert_eq!(names.len(), 103);
+    assert_eq!(names.len(), 175);
 }
 #[test]
 fn generative_coverage() {
@@ -470,13 +470,13 @@ fn string_returns_and_failures_keep_exact_labels() {
 #[test]
 fn selection_keeps_compiler_regressions_replayable() {
     let standard = selected_families(&[]).unwrap();
-    assert_eq!(standard.len(), 91);
+    assert_eq!(standard.len(), 163);
     assert!(standard.contains(&"call_arity"));
     let arity = SUITES.iter().find(|s| s.name == "arity").unwrap();
     assert!(!arity.source().contains("require \"set\""));
     assert!(standard.contains(&"first_join"));
     assert!(!standard.contains(&"compare_limit"));
-    assert_eq!(selected_families(&["--all".into()]).unwrap().len(), 103);
+    assert_eq!(selected_families(&["--all".into()]).unwrap().len(), 175);
     assert_eq!(
         selected_families(&["compare_limit".into()]).unwrap(),
         ["compare_limit"]
@@ -839,4 +839,80 @@ fn deferred_calls_preserve_state_and_arguments() {
             r#"value:[:ArgumentError, [:one, :two], ["hash", [[1, 7]]]]"#,
         ]
     );
+}
+
+pub(crate) fn check_forms(suite: &str, family: &str, ops: &[&str]) {
+    let inputs = draw(family, 160, 1270309);
+    let s = SUITES.iter().find(|s| s.name == suite).unwrap();
+    let results = ruby(&s.source(), &inputs);
+    assert_eq!(results.len(), inputs.len(), "{family}");
+    for &op in ops {
+        let mut selected = inputs
+            .iter()
+            .zip(&results)
+            .filter(|(input, _)| input.split(':').nth(1) == Some(op));
+        assert!(
+            selected.any(|(_, value)| value.starts_with("value:") && value != "value:nil"),
+            "{family}/{op}"
+        );
+    }
+}
+
+#[test]
+fn mutable_key_lookups_observe_only_valid_indexes() {
+    let rows = replies(
+        "tables",
+        &[
+            "mutation_lookup:before:8:1:3",
+            "mutation_lookup:rehash:8:1:3",
+            "mutation_lookup:delete:8:1:3",
+        ],
+    );
+    assert_eq!(
+        rows,
+        [
+            "value:[1, true, nil, 1, [[8]]]",
+            "value:[1, true, nil, 1, [[8, 3]]]",
+            "value:[nil, false, 1, 0, []]",
+        ]
+    );
+}
+
+#[test]
+fn trace_edge_cases_keep_observable_values() {
+    let cases = [
+        (
+            "buffers",
+            "encode_choice:valid:3:1:0",
+            "value:[\"US-ASCII\", [51, 63]]",
+        ),
+        (
+            "regressions",
+            "block_default:bool:4:7:1",
+            "value:[false, nil]",
+        ),
+        (
+            "regressions",
+            "boolean_order:sort:1:1:0",
+            "value:[false, false]",
+        ),
+        (
+            "regressions",
+            "indexed_rest:offset:2:4:1",
+            "value:[[2, 1], [4, 2]]",
+        ),
+        (
+            "regressions",
+            "search_rest:upper:2:4:2",
+            "value:[nil, [[3], [4]]]",
+        ),
+        (
+            "regressions",
+            "line_limits:nil_limit:2:4:0",
+            "value:[[35], 1]",
+        ),
+    ];
+    for (suite, input, expected) in cases {
+        assert_eq!(replies(suite, &[input]), [expected], "{input}");
+    }
 }

@@ -54,8 +54,27 @@ impl Peer {
         let out = child.stdout.take().unwrap();
         let (tx, replies) = sync_channel(64);
         std::thread::spawn(move || {
-            for line in BufReader::new(out).lines() {
-                if tx.send(line).is_err() {
+            let mut reader = BufReader::new(out);
+            loop {
+                let mut line = String::new();
+                if let Err(err) = reader.read_line(&mut line) {
+                    let _ = tx.send(Err(err));
+                    break;
+                }
+                if line.is_empty() {
+                    break;
+                }
+                if line.pop() != Some('\n') {
+                    let _ = tx.send(Err(std::io::Error::new(
+                        std::io::ErrorKind::UnexpectedEof,
+                        "unterminated worker reply",
+                    )));
+                    break;
+                }
+                if line.ends_with('\r') {
+                    line.pop();
+                }
+                if tx.send(Ok(line)).is_err() {
                     break;
                 }
             }
@@ -180,6 +199,30 @@ mod tests {
         assert_eq!(workers.read().unwrap(), ("σ".into(), "Σ".into()));
         workers.finish().unwrap();
     }
+    #[test]
+    fn complete_lines_survive_a_truncated_tail_on_either_side() {
+        for reference_fails in [true, false] {
+            let peer = |truncated| {
+                if truncated {
+                    ruby(r#"print "one\r\ntwo""#)
+                } else {
+                    ruby(r#"print "one\ntwo\n""#)
+                }
+            };
+            let workers = Workers {
+                reference: peer(reference_fails),
+                candidate: peer(!reference_fails),
+            };
+            assert_eq!(workers.read().unwrap(), ("one".into(), "one".into()));
+            let error = format!("{:#}", workers.read().unwrap_err());
+            let side = if reference_fails { "CRuby" } else { "Spinel" };
+            assert!(
+                error.contains(side) && error.contains("unterminated"),
+                "{error}"
+            );
+        }
+    }
+
     #[test]
     fn reference_failure_is_reported() {
         let workers = Workers {

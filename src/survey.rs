@@ -261,7 +261,7 @@ mod tests {
             ("STDIN.gets; puts 'ok'; puts 'extra'; exit 1", "extra reply"),
             (
                 "STDOUT.sync=true; STDIN.each_line { puts 'ok' }; print 'tail'",
-                "extra reply",
+                "unterminated worker reply",
             ),
             (
                 "STDOUT.sync=true; STDIN.each_line { puts 'ok' }; exit 7",

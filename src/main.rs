@@ -66,21 +66,33 @@ impl Report {
         }
     }
 }
-fn run() -> Result<u8> {
-    let selected: Vec<_> = env::args().skip(1).collect();
-    let all = SUITES
+fn selected_families(args: &[String]) -> Result<Vec<&'static str>> {
+    // These two programs exercise calls that older compilers cannot lower to C.
+    let available = SUITES
         .iter()
+        .filter(|s| !args.is_empty() || !matches!(s.name, "boundaries" | "dispatch"))
         .flat_map(|s| s.families.iter().copied())
         .collect::<Vec<_>>();
-    if selected == ["--list"] {
-        println!("{}", all.join("\n"));
-        return Ok(0);
+    if args.is_empty() || args == ["--all"] || args == ["--list"] {
+        return Ok(available);
     }
-    for name in &selected {
-        ensure!(
-            all.contains(&name.as_str()),
-            "Unknown family {name}. See --list."
-        )
+    args.iter()
+        .map(|name| {
+            available
+                .iter()
+                .copied()
+                .find(|&f| f == name)
+                .with_context(|| format!("Unknown family {name}. See --list."))
+        })
+        .collect()
+}
+
+fn run() -> Result<u8> {
+    let args: Vec<_> = env::args().skip(1).collect();
+    let selected = selected_families(&args)?;
+    if args == ["--list"] {
+        println!("{}", selected.join("\n"));
+        return Ok(0);
     }
     let cases = setting("CASES", "1000").parse::<u64>()?;
     let seed = setting("SEED", "20608").parse::<u64>()?;
@@ -106,15 +118,11 @@ fn run() -> Result<u8> {
         .keep();
     println!("{} {} {}", dir.display(), report.ruby, report.spinel);
     for (index, suite) in SUITES.iter().enumerate() {
-        let families: Vec<_> = if selected.is_empty() {
-            suite.families.to_vec()
-        } else {
-            selected
-                .iter()
-                .map(String::as_str)
-                .filter(|n| suite.families.contains(n))
-                .collect()
-        };
+        let families: Vec<_> = selected
+            .iter()
+            .copied()
+            .filter(|n| suite.families.contains(n))
+            .collect();
         if families.is_empty() {
             continue;
         }

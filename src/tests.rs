@@ -3,8 +3,11 @@ use std::collections::HashSet;
 use std::process::Stdio;
 
 fn ruby(source: &str, inputs: &[String]) -> Vec<String> {
+    let file = tempfile::NamedTempFile::new().unwrap();
+    fs::write(file.path(), source).unwrap();
     let mut child = Command::new("ruby")
-        .args(["--enable-frozen-string-literal", "-e", source])
+        .arg("--enable-frozen-string-literal")
+        .arg(file.path())
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()
@@ -54,7 +57,7 @@ fn families_are_unique_and_repeatable() {
         }
         assert_eq!(ruby(&s.source(), &inputs).len(), inputs.len());
     }
-    assert_eq!(names.len(), 51);
+    assert_eq!(names.len(), 71);
 }
 #[test]
 fn generative_coverage() {
@@ -358,4 +361,135 @@ fn numeric_and_shared_string_replies() {
     assert_eq!(r[6], "value:[true, [195, 169], :\"UTF-8\", 0]");
     assert_eq!(r[7], "value:[false, true, false, 0]");
     assert_eq!(r[8], "value:[\"float\", [63, 224, 0, 0, 0, 0, 0, 0]]");
+}
+
+#[test]
+fn dispatch_preserves_side_effects_and_state() {
+    let r = replies(
+        "dispatch",
+        &[
+            "pop_flag:queue:1:2,5",
+            "pop_flag:array:1:2,5",
+            "pop_flag:queue:1:",
+            "call_arity:raise:0:4:8",
+            "fetch_binding:hash:3",
+            "slice_length:float:u616263:1:1",
+            "fill_length:integer:2,5:1:2:9",
+            "transform_count:keys:hash:2:5",
+            "enum_method:mutate:3,4",
+            "io_assignment:lineno:float:3",
+        ],
+    );
+    for (line, expected) in r.iter().zip([
+        "[2, 1]",
+        "[[5], 1]",
+        "ThreadError",
+        "[:first, :second]",
+        "[[nil]]",
+        "[97, 99]",
+        "[2, 9, 9]",
+        "ArgumentError",
+        "[3, 4]",
+        "float",
+    ]) {
+        assert!(line.contains(expected), "{line} lacks {expected}");
+    }
+    assert!(r[3].contains("RuntimeError"));
+}
+#[test]
+fn numeric_arguments_and_boundaries() {
+    let r = replies(
+        "boundaries",
+        &[
+            "nullable_call:clamp:nil:7:1:3",
+            "nullable_call:safe:nil:7:1:3",
+            "radix:direct:255:16",
+            "compare_limit:lt:7:2:1",
+            "hex_float:minus:2d30786666",
+            "range_member:inclusive:7a:61:61",
+        ],
+    );
+    for (line, expected) in r.iter().zip([
+        ":arg",
+        "[nil, []]",
+        "[102, 102]",
+        "NoMethodError",
+        "[192, 111, 224",
+        "true",
+    ]) {
+        assert!(line.contains(expected), "{line} lacks {expected}");
+    }
+}
+#[test]
+fn string_returns_and_failures_keep_exact_labels() {
+    let r = replies(
+        "string_edges",
+        &[
+            "first_join:flat:b:u61:u",
+            "escape_label:quote:u61",
+            "sub_tail:gsub:b78ff:uc3a9",
+            "complement:tr:u6162:u5e61:uc3a9",
+            "append_guard:append:bc3a9:uc3a9",
+            "scrub_argument:known:u61:u3f",
+            "scrub_argument:unknown:uff:u3f",
+            "copy_scan:clone:uf09f9982:bc3a9",
+        ],
+    );
+    for (line, expected) in r.iter().zip([
+        "ASCII-8BIT",
+        "US-ASCII",
+        "CompatibilityError",
+        "[97, 233]",
+        "CompatibilityError",
+        "[:argument]",
+        "[:argument, :convert]",
+        "CompatibilityError",
+    ]) {
+        assert!(line.contains(expected), "{line} lacks {expected}");
+    }
+    assert!(r[1].contains("false"));
+}
+
+#[test]
+fn selection_keeps_compiler_regressions_replayable() {
+    let standard = selected_families(&[]).unwrap();
+    assert_eq!(standard.len(), 58);
+    assert!(standard.contains(&"first_join"));
+    assert!(!standard.contains(&"compare_limit"));
+    assert_eq!(selected_families(&["--all".into()]).unwrap().len(), 71);
+    assert_eq!(
+        selected_families(&["compare_limit".into()]).unwrap(),
+        ["compare_limit"]
+    );
+    assert!(selected_families(&["unknown".into()]).is_err());
+}
+
+#[test]
+fn generated_edges_cover_call_forms() {
+    for (family, forms) in [
+        ("pop_flag", "array queue array_shift queue_shift"),
+        ("enum_method", "symbol invalid mutate string enum_for"),
+        ("call_arity", "append count raise"),
+        ("nullable_call", "clamp safe float mask raise write"),
+        ("compare_limit", "lt le gt ge upto downto nullable"),
+        ("radix", "direct boxed nil two bad"),
+        ("range_member", "inclusive exclusive"),
+        ("hex_float", "plus minus unsigned"),
+        ("slice_length", "float integer array nil bad_index number"),
+        ("io_assignment", "lineno pos boxed_pos boxed_lineno"),
+        ("fetch_binding", "nil hash ordinary present"),
+        ("fill_length", "integer nil boxed float complex"),
+        ("transform_count", "keys values valid_keys valid_values"),
+        ("first_join", "nested flat nil numeric ascii ascii_tail"),
+        ("escape_label", "escape quote ascii"),
+        ("sub_tail", "sub gsub stored lookahead"),
+        ("append_guard", "boxed append concat mutable"),
+        ("complement", "tr tr_s tr! tr_s!"),
+        ("copy_scan", "clone dup checked miss binary_miss"),
+        ("scrub_argument", "bang known unknown bad raise"),
+    ] {
+        let rows = draw(family, 200, 730131);
+        let actual: HashSet<_> = rows.iter().map(|s| s.split(':').nth(1).unwrap()).collect();
+        assert_eq!(actual, forms.split_whitespace().collect(), "{family}");
+    }
 }

@@ -14,6 +14,8 @@ CASES=1000 SEED=20608 target/release/spinel-properties
 bash examples.sh
 ~~~
 
+The default run compares 58 families. Use `--list` to list all 71 names and `--all` to include the compiler regression suites. Some Spinel revisions emit invalid C for Complex comparisons or boxed arguments. The runner treats a failed build as an error, so the default survey leaves the two affected programs out. Selecting any family by name compiles its entire suite.
+
 Pass family names to narrow the run. Set `SPINEL` to a specific compiler executable, `RUBY` to the reference interpreter for the survey, or `REPORTS` to an output directory. The standalone examples use `spinel diff` and the Ruby on PATH. Each invocation writes fresh reports under `examples-*` in the output directory.
 
 ```sh
@@ -25,6 +27,9 @@ target/release/spinel-properties hash_cursor cursor_state nested_state
 CASES=5000 SEED=21428 target/release/spinel-properties hash_indexed format_encoding
 CASES=5000 SEED=21187 target/release/spinel-properties slice_literal sub_encoding join_numeric join_coercion
 CASES=5000 SEED=13566 target/release/spinel-properties wide_bits float_clamp complex_coerce scanner_edit pread_buffer
+CASES=10000 SEED=730131 target/release/spinel-properties first_join escape_label sub_tail complement append_guard scrub_argument copy_scan
+CASES=10000 SEED=730131 target/release/spinel-properties nullable_call radix compare_limit hex_float range_member
+CASES=10000 SEED=730131 target/release/spinel-properties slice_length pop_flag io_assignment fetch_binding enum_method fill_length transform_count call_arity
 STRICT=1 target/release/spinel-properties array_state
 spinel diff examples/frozen_append.rb
 ```
@@ -42,6 +47,11 @@ The default survey collects differences as data. Use `STRICT=1` to exit with sta
 | [State](src/suites/state.rs) | Changes to strings, arrays, nested elements and hashes through aliases and copies, frozen objects, blocks, paused array and hash enumerators |
 | [Encoding](src/suites/encoding.rs) | Literal deletion, substitution blocks and enumerators, typed and boxed numeric joins, object conversion during joins |
 | [Compatibility](src/suites/compatibility.rs) | Signed wide bit masks and indices, Float range bounds, Complex coercion, StringScanner positions after shared string edits, and StringIO positional read buffers |
+| [String edges](src/suites/string_edges.rs) | Exact encodings of first and nested join elements, escaping, substitution tails and translation sets, frozen append errors, lazy scrub conversion and validity after copying |
+| [Numeric and range boundaries](src/suites/boundaries.rs) | Nullable calls, argument evaluation order, Integer inspection bases, Complex comparisons, signed hexadecimal floats and ASCII range membership |
+| [Dispatch](src/suites/dispatch.rs) | Boxed slice lengths, Queue flags and Array counts, IO writer results, RBS-seeded fetch blocks, dynamic Enumerator names, fill lengths, Hash transforms and arity failures |
+
+The dispatch program opens its own source read-only to observe IO positions. The queue probe only passes integers, which always request a nonblocking read in Ruby. The numeric probes compare packed Float bytes, including the sign of zero. The string probes observe exact encoding and validity even when the bytes agree. Copy and scrub checks defer validation until after the operation unless the input requests a prior check.
 
 The `scrub_boxed` family reads a String from a mixed Array so the compiler has to check its type at runtime. It compares the invalid byte sequences passed to the block, the result bytes, encoding and validity, and the exception class. Calls use a block alone, a block with `nil`, or a block with a replacement argument. The separate `str_scrub_conv` family also exercises blockless calls.
 

@@ -1,3 +1,4 @@
+mod arity;
 mod boundaries;
 mod chains;
 mod collections;
@@ -64,6 +65,11 @@ pub static SUITES: &[Suite] = &[
     worker!(limits),
     worker!(deferred),
     worker!(yields),
+    suite!(arity, || [
+        include_str!("../../suites/arity.rb"),
+        include_str!("../../lib/worker.rb")
+    ]
+    .join("\n")),
 ];
 
 impl Suite {

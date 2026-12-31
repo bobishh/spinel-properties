@@ -364,6 +364,26 @@ fn numeric_and_shared_string_replies() {
 }
 
 #[test]
+fn successive_arity_errors_preserve_both_argument_lists() {
+    let rows = replies(
+        "arity",
+        &[
+            "call_arity:successive:0:4:8",
+            "call_arity:successive:1:7:3",
+            "call_arity:raise:0:4:8",
+        ],
+    );
+    assert_eq!(
+        rows,
+        [
+            "value:[4, 8, :ArgumentError, 8, 4, :RuntimeError]",
+            "value:[7, 3, :ArgumentError, 3, 7, :RuntimeError]",
+            "value:[:RuntimeError, [:first, :second]]",
+        ]
+    );
+}
+
+#[test]
 fn dispatch_preserves_side_effects_and_state() {
     let r = replies(
         "dispatch",
@@ -371,7 +391,6 @@ fn dispatch_preserves_side_effects_and_state() {
             "pop_flag:queue:1:2,5",
             "pop_flag:array:1:2,5",
             "pop_flag:queue:1:",
-            "call_arity:raise:0:4:8",
             "fetch_binding:hash:3",
             "slice_length:float:u616263:1:1",
             "fill_length:integer:2,5:1:2:9",
@@ -384,7 +403,6 @@ fn dispatch_preserves_side_effects_and_state() {
         "[2, 1]",
         "[[5], 1]",
         "ThreadError",
-        "[:first, :second]",
         "[[nil]]",
         "[97, 99]",
         "[2, 9, 9]",
@@ -394,7 +412,6 @@ fn dispatch_preserves_side_effects_and_state() {
     ]) {
         assert!(line.contains(expected), "{line} lacks {expected}");
     }
-    assert!(r[3].contains("RuntimeError"));
 }
 #[test]
 fn numeric_arguments_and_boundaries() {
@@ -453,7 +470,10 @@ fn string_returns_and_failures_keep_exact_labels() {
 #[test]
 fn selection_keeps_compiler_regressions_replayable() {
     let standard = selected_families(&[]).unwrap();
-    assert_eq!(standard.len(), 90);
+    assert_eq!(standard.len(), 91);
+    assert!(standard.contains(&"call_arity"));
+    let arity = SUITES.iter().find(|s| s.name == "arity").unwrap();
+    assert!(!arity.source().contains("require \"set\""));
     assert!(standard.contains(&"first_join"));
     assert!(!standard.contains(&"compare_limit"));
     assert_eq!(selected_families(&["--all".into()]).unwrap().len(), 103);
@@ -510,7 +530,7 @@ fn generated_edges_cover_call_forms() {
         ("stream_offset", "read seek bytes"),
         ("pop_flag", "array queue array_shift queue_shift"),
         ("enum_method", "symbol invalid mutate string enum_for"),
-        ("call_arity", "append count raise"),
+        ("call_arity", "append count raise successive"),
         ("nullable_call", "clamp safe float mask raise write"),
         ("compare_limit", "lt le gt ge upto downto nullable"),
         ("radix", "direct boxed nil two bad"),

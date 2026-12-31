@@ -7,7 +7,6 @@ pub const FAMILIES: &[&str] = &[
     "enum_method",
     "fill_length",
     "transform_count",
-    "call_arity",
 ];
 
 pub(super) fn generate(c: &Case, family: &str) -> String {
@@ -59,10 +58,6 @@ pub(super) fn generate(c: &Case, family: &str) -> String {
             let op = c.pick(&["keys", "values", "valid_keys", "valid_values"]);
             let kind = c.pick(&["hash", "nil"]);
             format!("{op}:{kind}:{}:{}", c.int(-100, 100), c.int(-100, 100))
-        }
-        "call_arity" => {
-            let op = c.pick(&["raise", "append", "count"]);
-            format!("{op}:{}:{}:{}", c.int(0, 1), c.int(0, 127), c.int(0, 127))
         }
         _ => unreachable!(),
     }

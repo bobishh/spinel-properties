@@ -14,7 +14,7 @@ CASES=1000 SEED=20608 target/release/spinel-properties
 bash examples.sh
 ~~~
 
-The default run compares 90 families. Use `--list` to list all 103 names and `--all` to include the compiler regression suites. Some Spinel revisions emit invalid C for Complex comparisons or boxed arguments. The runner treats a failed build as an error, so the default survey leaves the two affected programs out. Selecting any family by name compiles its entire suite.
+The default run compares 91 families. Use `--list` to list all 103 names and `--all` to include the compiler regression suites. Some Spinel revisions emit invalid C for Complex comparisons or boxed arguments. The runner treats a failed build as an error, so the default survey leaves the two affected programs out. Selecting any family by name compiles its entire suite.
 
 Pass family names to narrow the run. Set `SPINEL` to a specific compiler executable, `RUBY` to the reference interpreter for the survey, or `REPORTS` to an output directory. Set `FLUXPINEL` to the path of the Fluxpinel executable to run the same suites directly in the interpreter. This takes precedence over `SPINEL`. The report records the selected executable’s version. The standalone examples use `spinel diff` and the Ruby on PATH. Each invocation writes fresh reports under `examples-*` in the output directory.
 
@@ -57,7 +57,8 @@ The default survey collects differences as data. Use `STRICT=1` to exit with sta
 | [Compatibility](src/suites/compatibility.rs) | Signed wide bit masks and indices, Float range bounds, Complex coercion, StringScanner positions after shared string edits, and StringIO positional read buffers |
 | [String edges](src/suites/string_edges.rs) | Exact encodings of first and nested join elements, escaping, substitution tails and translation sets, frozen append errors, lazy scrub conversion and validity after copying |
 | [Numeric and range boundaries](src/suites/boundaries.rs) | Nullable calls, argument evaluation order, Integer inspection bases, Complex comparisons, signed hexadecimal floats and ASCII range membership |
-| [Dispatch](src/suites/dispatch.rs) | Boxed slice lengths, Queue flags and Array counts, IO writer results, RBS-seeded fetch blocks, dynamic Enumerator names, fill lengths, Hash transforms and arity failures |
+| [Dispatch](src/suites/dispatch.rs) | Boxed slice lengths, Queue flags and Array counts, IO writer results, RBS-seeded fetch blocks, dynamic Enumerator names, fill lengths and Hash transforms |
+| [Arity](src/suites/arity.rs) | Argument order, side effects and exceptions across successive boxed calls. This probe runs without Set because loading Set adds `Set#<<` and changes dispatch. |
 | [Chains](src/suites/chains.rs) | Regexp escaping after translation, scrub after escaping or mutation, US-ASCII replacement bytes, pack buffers and mixed Integer/Float clamp bounds |
 | [Walks](src/suites/walks.rs) | Stored enumerators over mutable arrays and hashes, indexed walks with offsets, Symbol range membership and closed queues |
 | [Language](src/suites/language.rs) | IO writer calls, nullable arguments, short-circuit evaluation, rest assignment, rescue and ensure, and pattern guards |

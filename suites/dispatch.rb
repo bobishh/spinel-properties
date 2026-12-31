@@ -108,22 +108,6 @@ def transform_count(op, missing, key, value)
   [answer, log, h]
 end
 
-def call_arity(op, index, a, b)
-  receiver = [+"abc", a][index]
-  other = [+"ab", {a => b}][index]
-  log = []
-  result = begin
-    case op
-    when "raise" then receiver.<<((log << :first; a), (log << :second; raise "argument"; b))
-    when "append" then receiver.<<((log << :first; a), (log << :second; b)) { 1 }
-    when "count" then other.count((log << :first; a), (log << :second; b))
-    end
-  rescue StandardError => e
-    e.class.name.to_sym
-  end
-  [result, log]
-end
-
 def run_request(f)
   case f[0]
   when "slice_length" then slice_length(f[1], decode_string(f[2]), f[3].to_i, f[4].to_i)
@@ -133,6 +117,5 @@ def run_request(f)
   when "enum_method" then enum_method(f[1], f[2].split(",").map(&:to_i))
   when "fill_length" then fill_length(f[1], f[2].split(",").map(&:to_i), f[3].to_i, f[4].to_i, f[5].to_i)
   when "transform_count" then transform_count(f[1], f[2] == "nil", f[3].to_i, f[4].to_i)
-  when "call_arity" then call_arity(f[1], f[2].to_i, f[3].to_i, f[4].to_i)
   end
 end

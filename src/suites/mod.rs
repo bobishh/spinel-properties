@@ -86,9 +86,32 @@ pub static SUITES: &[Suite] = &[
     traces::buffers::SUITE,
     traces::scalars::SUITE,
     traces::regressions::SUITE,
+    traces::review_calls::SUITE,
+    traces::review_dispatch::SUITE,
+    traces::review_bytes::SUITE,
+    traces::review_bounds::SUITE,
+    traces::review_cursors::SUITE,
+    traces::review_yields::SUITE,
+    traces::review_context::SUITE,
+    traces::review_neighbor::SUITE,
+    traces::review_store::SUITE,
+    traces::review_other_store::SUITE,
 ];
 
 impl Suite {
+    pub fn is_review(&self) -> bool {
+        self.name.starts_with("review_")
+    }
+
+    pub fn effective_seed(&self, base: u64, index: usize) -> u64 {
+        // Paired review programs must receive identical draws, regardless of selection.
+        if self.is_review() {
+            base
+        } else {
+            base + index as u64
+        }
+    }
+
     pub fn source(&self) -> String {
         (self.program)()
     }

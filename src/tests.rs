@@ -57,7 +57,7 @@ fn families_are_unique_and_repeatable() {
         }
         assert_eq!(ruby(&s.source(), &inputs).len(), inputs.len());
     }
-    assert_eq!(names.len(), 175);
+    assert_eq!(names.len(), 197);
 }
 #[test]
 fn generative_coverage() {
@@ -470,13 +470,13 @@ fn string_returns_and_failures_keep_exact_labels() {
 #[test]
 fn selection_keeps_compiler_regressions_replayable() {
     let standard = selected_families(&[]).unwrap();
-    assert_eq!(standard.len(), 163);
+    assert_eq!(standard.len(), 185);
     assert!(standard.contains(&"call_arity"));
     let arity = SUITES.iter().find(|s| s.name == "arity").unwrap();
     assert!(!arity.source().contains("require \"set\""));
     assert!(standard.contains(&"first_join"));
     assert!(!standard.contains(&"compare_limit"));
-    assert_eq!(selected_families(&["--all".into()]).unwrap().len(), 175);
+    assert_eq!(selected_families(&["--all".into()]).unwrap().len(), 197);
     assert_eq!(
         selected_families(&["compare_limit".into()]).unwrap(),
         ["compare_limit"]
@@ -914,5 +914,152 @@ fn trace_edge_cases_keep_observable_values() {
     ];
     for (suite, input, expected) in cases {
         assert_eq!(replies(suite, &[input]), [expected], "{input}");
+    }
+}
+
+#[test]
+fn review_selection_and_observations() {
+    let selected = selected_families(&["--review".into()]).expect("review selection");
+    for (suite, input, expected) in [
+        (
+            "review_calls",
+            "arity_exit:return:1:2:0",
+            "value:[:early, [:first, :second, :ensure]]",
+        ),
+        (
+            "review_calls",
+            "nullable_exit:safe:1:2:0",
+            "value:[nil, [:ensure]]",
+        ),
+        (
+            "review_calls",
+            "radix_conversion:integer:-255:1:0",
+            r#"value:["-ff", [:base, :convert]]"#,
+        ),
+        (
+            "review_dispatch",
+            "captured_key:change:7:1:0",
+            "value:[7, []]",
+        ),
+        (
+            "review_dispatch",
+            "queue_sequence:queue:3:7:0",
+            "value:[[3, 7, 3], 1]",
+        ),
+        (
+            "review_dispatch",
+            "slice_effects:mutate:0:1:0",
+            r#"value:["a", "bc!", [:index, :length]]"#,
+        ),
+        (
+            "review_bytes",
+            "integer_text:decimal:0:1:0",
+            r#"value:[[48], "US-ASCII", true]"#,
+        ),
+        (
+            "review_bytes",
+            "quoted_bytes:escape:0:1:0",
+            r#"value:[[97, 92, 46], "US-ASCII", true, true, [97, 46], "UTF-8"]"#,
+        ),
+        (
+            "review_bytes",
+            "complemented_bytes:plain:0:1:0",
+            r#"value:[false, [97, 233, 233], "UTF-8", true, true]"#,
+        ),
+        (
+            "review_bytes",
+            "scrub_callback:replace:0:1:0",
+            "value:[:RuntimeError, [97], 1]",
+        ),
+        (
+            "review_bounds",
+            "descending_member:inclusive:0:0:0",
+            "value:[true, true, false]",
+        ),
+        (
+            "review_bounds",
+            "hex_boundary:subnormal:0:0:0",
+            "value:[128, 0, 0, 0, 0, 0, 0, 1]",
+        ),
+        (
+            "review_bounds",
+            "clamp_pair:upper:0:0:0",
+            "value:[9007199254740993, 9007199254740993, 9007199254740993]",
+        ),
+        (
+            "review_cursors",
+            "pending_feed:each:2:1:0",
+            "value:[:stop, nil]",
+        ),
+        (
+            "review_cursors",
+            "nested_stop:chain:2:1:0",
+            "value:[[[0, 2]], 3]",
+        ),
+        (
+            "review_cursors",
+            "deferred_size:append:2:1:0",
+            "value:[2, 3, :ArgumentError]",
+        ),
+        (
+            "review_yields",
+            "indexed_hash:one:2:1:0",
+            "value:[[0, 2], [1, 3]]",
+        ),
+        (
+            "review_yields",
+            "named_cursor:convert:2:1:0",
+            "value:[[:name, :convert], [[2, 0], [1, 1]], 2]",
+        ),
+    ] {
+        assert!(selected.contains(&input.split(':').next().unwrap()));
+        assert_eq!(replies(suite, &[input]), [expected], "{input}");
+    }
+    assert_eq!(selected.len(), 22);
+    let standard = selected_families(&[]).unwrap();
+    assert!(selected.iter().all(|f| standard.contains(f)));
+}
+
+#[test]
+fn neighboring_code_preserves_ruby_observations_and_inputs() {
+    let suite = |name| {
+        SUITES
+            .iter()
+            .enumerate()
+            .find(|(_, s)| s.name == name)
+            .unwrap()
+    };
+    for (base, neighbor, family, op, expected) in [
+        (
+            "review_context",
+            "review_neighbor",
+            "map_slices",
+            "map",
+            "value:[[[0, 2]], [[1, 3]]]",
+        ),
+        (
+            "review_store",
+            "review_other_store",
+            "typed_store",
+            "append",
+            r#"value:[":bar", "2", 1]"#,
+        ),
+    ] {
+        let input = format!("{family}:{op}:2:1:0");
+        let other = format!("neighbor_{input}");
+        assert_eq!(replies(base, &[&input]), [expected]);
+        assert_eq!(replies(neighbor, &[&other]), [expected]);
+        let (i, a) = suite(base);
+        let (j, b) = suite(neighbor);
+        let solo = draw(family, 64, a.effective_seed(987, i));
+        let paired = draw(&format!("neighbor_{family}"), 64, b.effective_seed(987, j));
+        assert_eq!(solo.len(), paired.len());
+        assert!(
+            solo.iter()
+                .zip(&paired)
+                .all(|(x, y)| y.strip_prefix("neighbor_") == Some(x.as_str()))
+        );
+        assert_ne!(a.source(), b.source());
+        assert_eq!(ruby(&a.source(), &solo), ruby(&b.source(), &paired));
     }
 }

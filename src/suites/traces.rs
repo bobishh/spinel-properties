@@ -4,6 +4,10 @@ use super::Suite;
 // encoder out of these programs because they change boxed method dispatch.
 macro_rules! trace_suite {
     ($name:ident, $($family:literal => [$($op:literal),+]),+ $(,)?) => {
+        trace_suite!(@sources $name [concat!("../../suites/", stringify!($name), ".rb")],
+                     $($family => [$($op),+]),+);
+    };
+    (@sources $name:ident [$($file:expr),+], $($family:literal => [$($op:literal),+]),+ $(,)?) => {
         pub(super) mod $name {
             use super::Suite;
 
@@ -21,7 +25,7 @@ macro_rules! trace_suite {
                 },
                 program: || [
                     "# frozen_string_literal: true",
-                    include_str!(concat!("../../suites/", stringify!($name), ".rb")),
+                    $(include_str!($file),)+
                     include_str!("../../lib/trace.rb"),
                     include_str!("../../lib/worker.rb")
                 ].join("\n"),
@@ -150,4 +154,65 @@ trace_suite!(regressions,
     "indexed_rest" => ["offset", "plain", "each"],
     "search_rest" => ["upper", "threshold"],
     "line_limits" => ["nil_limit", "separator", "limit"],
+);
+
+trace_suite!(review_calls,
+    "nullable_exit" => ["safe", "clamp", "divide", "return"],
+    "arity_exit" => ["normal", "raise", "return"],
+    "radix_conversion" => ["integer", "string", "direct", "invalid"],
+);
+
+trace_suite!(review_dispatch,
+    "queue_sequence" => ["queue", "array"],
+    "slice_effects" => ["mutate", "raise", "float", "invalid"],
+    "captured_key" => ["change", "missing", "nil_receiver", "shadow"],
+);
+
+trace_suite!(review_bytes,
+    "integer_text" => ["decimal", "radix", "inspect"],
+    "quoted_bytes" => ["escape", "quote", "binary"],
+    "complemented_bytes" => ["plain", "squeeze", "wide", "control"],
+    "scrub_callback" => ["replace", "append", "plain", "invalid"],
+);
+
+trace_suite!(review_bounds,
+    "descending_member" => ["inclusive", "exclusive", "binary", "long"],
+    "hex_boundary" => ["subnormal", "tie", "max", "nul", "unsigned", "separator"],
+    "clamp_pair" => ["upper", "lower", "negative"],
+);
+
+trace_suite!(review_cursors,
+    "pending_feed" => ["each", "keys", "values", "peek"],
+    "nested_stop" => ["chain", "product", "to_enum", "raise"],
+    "deferred_size" => ["append", "delete", "none"],
+);
+
+trace_suite!(review_yields,
+    "indexed_hash" => ["one", "two", "rest", "pair"],
+    "named_cursor" => ["convert", "symbol", "mutable", "invalid"],
+);
+
+// Build each control twice, with identical operations and one extra source file.
+macro_rules! context_pair {
+    ($solo:ident, $paired:ident, $family:literal, $other:literal, [$($op:literal),+]) => {
+        trace_suite!($solo, $family => [$($op),+]);
+        trace_suite!(@sources $paired [
+            concat!("../../suites/", stringify!($paired), ".rb"),
+            concat!("../../suites/", stringify!($solo), ".rb")
+        ], $other => [$($op),+]);
+    };
+}
+context_pair!(
+    review_context,
+    review_neighbor,
+    "map_slices",
+    "neighbor_map_slices",
+    ["map", "collect"]
+);
+context_pair!(
+    review_store,
+    review_other_store,
+    "typed_store",
+    "neighbor_typed_store",
+    ["append"]
 );

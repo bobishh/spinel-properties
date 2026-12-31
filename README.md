@@ -14,7 +14,7 @@ CASES=1000 SEED=20608 target/release/spinel-properties
 bash examples.sh
 ~~~
 
-The default run compares 163 families. Use `--list` to list all 175 names and `--all` to include the compiler regression suites. Some Spinel revisions emit invalid C for Complex comparisons or boxed arguments. The runner treats a failed build as an error, so the default survey leaves the two affected programs out. Selecting any family by name compiles its entire suite.
+The default run compares 185 families. Use `--list` to list all 197 names and `--all` to include the compiler regression suites. Some Spinel revisions emit invalid C for Complex comparisons or boxed arguments. The runner treats a failed build as an error, so the default survey leaves the two affected programs out. Selecting any family by name compiles its entire suite.
 
 Pass family names to narrow the run. Set `SPINEL` to a specific compiler executable, `RUBY` to the reference interpreter for the survey, or `REPORTS` to an output directory. Set `FLUXPINEL` to the path of the Fluxpinel executable to run the same suites directly in the interpreter. This takes precedence over `SPINEL`. The report records the selected executable’s version. The standalone examples use `spinel diff` and the Ruby on PATH. Each invocation writes fresh reports under `examples-*` in the output directory.
 
@@ -45,6 +45,29 @@ spinel diff examples/frozen_append.rb
 ```
 
 The default survey collects differences as data. Use `STRICT=1` to exit with status 1 on any difference. Build failures and worker errors exit with status 2 in either mode. Both workers must terminate each reply with LF or CRLF. A partial line at EOF is a worker error and does not count as a draw. If a suite fails to compile, the runner records its name, selected families and error in `buildErrors`, lists those families separately in the summary and continues with the next suite. Never count a failed build as an agreement. Each worker must return exactly one reply per request. After the last comparison or reduction, the runner closes both input streams and allows ten seconds for both workers to close stdout and exit successfully. Missing or extra replies, timeouts and failed exits appear in `workerError`. A shutdown error has an empty `input` because it applies to the whole family.
+
+## Review checks
+
+Use the same seed, case count and compiler options on the base and the proposed change. The normal survey and `--all` include the 22 review families. To run just those families locally, pass `--review`.
+
+~~~sh
+CASES=10000 SEED=310177 SPINEL=/path/to/base/bin/spinel target/release/spinel-properties --review
+CASES=10000 SEED=310177 SPINEL=/path/to/branch/bin/spinel target/release/spinel-properties --review
+STRICT=1 CASES=10000 SEED=310177 target/release/spinel-properties pending_feed nested_stop deferred_size
+~~~
+
+For each changed family, compare the examples as well as the counts. Check effects committed before an exception and the next operation on the same object. A build error or a missing reply leaves a gap. Use `STRICT=1` on families expected to agree.
+
+| Programs | Observations |
+|---|---|
+| [Calls](suites/review_calls.rb) and [dispatch](suites/review_dispatch.rb) | Early return, exceptions, safe navigation, radix conversion, Array versus Queue, destructive slicing and a captured Hash key |
+| [Strings](suites/review_bytes.rb) | Exact encoding and bytes of integer output, Regexp escaping, complemented translations and mutation during scrub |
+| [Boundaries](suites/review_bounds.rb) | Descending string ranges, signed hex Float bit patterns and the same mixed range inline and stored near ±2⁵³ |
+| [Cursors](suites/review_cursors.rb) and [yields](suites/review_yields.rb) | Pending feed after exhaustion, insertion after stopping a nested walk, size before a deferred error, live Hash reads and converting a method name |
+| [Hash walk](suites/review_context.rb) with and without [another iterator](suites/review_neighbor.rb) | Compare `map_slices` and `neighbor_map_slices` to detect helper loading that depends on another call site |
+| [Array store](suites/review_store.rb) with and without [another class](suites/review_other_store.rb) | Compare `typed_store` and `neighbor_typed_store` to detect interference between unrelated classes with the same accessors |
+
+The paired programs share a source fragment. The neighbor variant prepends a second fragment before compiling. Both variants receive the same generated fields and run against their own CRuby reference. Keep the two pairs in separate programs so one control cannot change the other.
 
 ## What the probes observe
 
@@ -91,7 +114,7 @@ The [trace generator](src/suites/traces.rs) selects an operation, two small sign
 | [Scalars](suites/scalars.rb) | Float bit patterns and within-engine laws for seeded random streams |
 | [Regressions](suites/regressions.rb) | Optional block arguments, boolean ordering, boxed Enumerator and Range rest arguments, File line limits |
 
-The last program reads a bounded prefix of its own source. The random probes compare repeatability and range membership within each engine. They never require two engines to generate identical random numbers. The Hash probe rebuilds the index after mutating a key before using it for another lookup.
+The regression program reads a bounded prefix of its own source. The random probes compare repeatability and range membership within each engine. They never require two engines to generate identical random numbers. The Hash probe rebuilds the index after mutating a key before using it for another lookup.
 
 ## Additional observations
 
@@ -120,7 +143,7 @@ The [standalone examples](examples/) also exercise concrete receiver types. Spin
 
 ## Reproduce a finding
 
-The runner prints a new directory under `reports/`. Its `report.json` lists both versions, the base seed, effective seeds, draw counts, unique requests and representative differences with both replies. Use the **base seed** with the same checkout, lockfile and case count to repeat a survey. Each suite adds its index to the base seed. A seed is specific to the generator implementation. To compare different versions, replay the saved inputs. Each family uses a fresh pair of processes. Requests are sent in bounded batches and replies are compared in order.
+The runner prints a new directory under `reports/`. Its `report.json` lists both versions, the base seed, effective seeds, draw counts, unique requests and representative differences with both replies. Use the **base seed** with the same checkout, lockfile and case count to repeat a survey. Review suites use the base seed directly so paired programs draw identical values. Other suites add their original index to the base seed. A seed is specific to the generator implementation. To compare different versions, replay the saved inputs. Each family uses a fresh pair of processes. Requests are sent in bounded batches and replies are compared in order.
 
 For a saved example, use the corresponding suite and request file from that directory. For example, if the report lists `hash_cursor-1.txt`, run the following there.
 

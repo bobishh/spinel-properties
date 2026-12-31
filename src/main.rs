@@ -88,6 +88,13 @@ impl Report {
     }
 }
 fn selected_families(args: &[String]) -> Result<Vec<&'static str>> {
+    if args == ["--review"] {
+        return Ok(SUITES
+            .iter()
+            .filter(|s| s.is_review())
+            .flat_map(|s| s.families.iter().copied())
+            .collect());
+    }
     // These two programs exercise calls that older compilers cannot lower to C.
     let available = SUITES
         .iter()
@@ -167,7 +174,7 @@ fn run() -> Result<u8> {
                 continue;
             }
         };
-        let effective = seed + index as u64;
+        let effective = suite.effective_seed(seed, index);
         for name in families {
             let workers = worker::Workers::start(&ruby, &source, &mut candidate)?;
             let inputs = suite.requests(name, effective, cases);

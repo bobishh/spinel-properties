@@ -54,7 +54,7 @@ fn families_are_unique_and_repeatable() {
         }
         assert_eq!(ruby(&s.source(), &inputs).len(), inputs.len());
     }
-    assert_eq!(names.len(), 46);
+    assert_eq!(names.len(), 51);
 }
 #[test]
 fn generative_coverage() {
@@ -331,4 +331,31 @@ fn boxed_scrub_observes_yields_and_replacement_encoding() {
             "error:ArgumentError",
         ]
     );
+}
+
+#[test]
+fn numeric_and_shared_string_replies() {
+    let r = replies(
+        "compatibility",
+        &[
+            "wide_bits:-1:0:negative:plus",
+            "float_clamp:integer:5:1:3:exclusive",
+            "float_clamp:float:2:3:1:inclusive",
+            "complex_coerce:1:2:0:integer",
+            "complex_coerce:1:2:0:float",
+            "scanner_edit:uc3a96161:u61616161:4",
+            "pread_buffer:u616263:uc3a9:0:-1",
+            "wide_bits:2:1:positive:minus",
+            "float_clamp:integer:0:0.5:1.5:inclusive",
+        ],
+    );
+    assert_eq!(r[0], "value:[true, true, false, 0]");
+    assert_eq!(r[1], "error:ArgumentError");
+    assert_eq!(r[2], "error:ArgumentError");
+    assert!(r[3].starts_with("value:[[\"float\","));
+    assert_eq!(r[4], "error:RangeError");
+    assert_eq!(r[5], "value:[3, 4, 4]");
+    assert_eq!(r[6], "value:[true, [195, 169], :\"UTF-8\", 0]");
+    assert_eq!(r[7], "value:[false, true, false, 0]");
+    assert_eq!(r[8], "value:[\"float\", [63, 224, 0, 0, 0, 0, 0, 0]]");
 }

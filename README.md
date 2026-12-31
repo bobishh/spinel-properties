@@ -24,6 +24,7 @@ CASES=1000 SEED=21196 target/release/spinel-properties array_walk hash_walk hash
 target/release/spinel-properties hash_cursor cursor_state nested_state
 CASES=5000 SEED=21428 target/release/spinel-properties hash_indexed format_encoding
 CASES=5000 SEED=21187 target/release/spinel-properties slice_literal sub_encoding join_numeric join_coercion
+CASES=5000 SEED=13566 target/release/spinel-properties wide_bits float_clamp complex_coerce scanner_edit pread_buffer
 STRICT=1 target/release/spinel-properties array_state
 spinel diff examples/frozen_append.rb
 ```
@@ -40,6 +41,7 @@ The default survey collects differences as data. Use `STRICT=1` to exit with sta
 | [Records](src/suites/records.rs) | Time, Set, Struct, Data and numeric parsing |
 | [State](src/suites/state.rs) | Changes to strings, arrays, nested elements and hashes through aliases and copies, frozen objects, blocks, paused array and hash enumerators |
 | [Encoding](src/suites/encoding.rs) | Literal deletion, substitution blocks and enumerators, typed and boxed numeric joins, object conversion during joins |
+| [Compatibility](src/suites/compatibility.rs) | Signed wide bit masks and indices, Float range bounds, Complex coercion, StringScanner positions after shared string edits, and StringIO positional read buffers |
 
 The `scrub_boxed` family reads a String from a mixed Array so the compiler has to check its type at runtime. It compares the invalid byte sequences passed to the block, the result bytes, encoding and validity, and the exception class. Calls use a block alone, a block with `nil`, or a block with a replacement argument. The separate `str_scrub_conv` family also exercises blockless calls.
 

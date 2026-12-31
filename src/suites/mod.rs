@@ -1,4 +1,5 @@
 mod collections;
+mod compatibility;
 mod encoding;
 mod records;
 mod sequences;
@@ -42,6 +43,7 @@ pub static SUITES: &[Suite] = &[
     worker!(records),
     suite!(state, state::program),
     worker!(encoding),
+    worker!(compatibility),
 ];
 
 impl Suite {

@@ -105,6 +105,22 @@ def str_scrub_conv(op, fields)
   end
 end
 
+def scrub_boxed(op, fields)
+  # A heterogeneous Array keeps the receiver boxed in every overflow mode.
+  text = [decode_string(fields[2]), :other][0]
+  replacement = decode_string(fields[3])
+  rejected = []
+  cleaned = case op
+            when "block"
+              text.scrub { |bad| rejected << bad.bytes; replacement }
+            when "nil"
+              text.scrub(nil) { |bad| rejected << bad.bytes; replacement }
+            when "both"
+              text.scrub(replacement) { |bad| rejected << bad.bytes; replacement }
+            end
+  encoded_result(cleaned) + [rejected]
+end
+
 def run_request(fields)
   op = fields[1]
   case fields[0]
@@ -112,5 +128,6 @@ def run_request(fields)
   when "range_ops" then range_ops(op, fields)
   when "enum_ops" then enum_ops(op, fields)
   when "str_scrub_conv" then str_scrub_conv(op, fields)
+  when "scrub_boxed" then scrub_boxed(op, fields)
   end
 end

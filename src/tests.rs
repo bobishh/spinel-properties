@@ -54,7 +54,7 @@ fn families_are_unique_and_repeatable() {
         }
         assert_eq!(ruby(&s.source(), &inputs).len(), inputs.len());
     }
-    assert_eq!(names.len(), 45);
+    assert_eq!(names.len(), 46);
 }
 #[test]
 fn generative_coverage() {
@@ -312,4 +312,23 @@ fn fresh_example_reports() {
         .unwrap()
         .status;
     assert_eq!(status.code(), Some(2));
+}
+
+#[test]
+fn boxed_scrub_observes_yields_and_replacement_encoding() {
+    let inputs = [
+        "scrub_boxed:block:u618062:b3f",
+        "scrub_boxed:block:u80:bc3a9",
+        "scrub_boxed:nil:b80:bff",
+        "scrub_boxed:both:u80:u3f",
+    ];
+    assert_eq!(
+        replies("sequences", &inputs),
+        [
+            "value:[[97, 63, 98], :\"UTF-8\", true, [[128]]]",
+            "error:Encoding::CompatibilityError",
+            "value:[[128], :\"ASCII-8BIT\", true, []]",
+            "error:ArgumentError",
+        ]
+    );
 }

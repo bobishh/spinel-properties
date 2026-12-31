@@ -19,6 +19,7 @@ Pass family names to narrow the run. Set `SPINEL` to a specific compiler executa
 ```sh
 target/release/spinel-properties clusters literal binary
 CASES=6000 SEED=21191 target/release/spinel-properties join_encoding
+CASES=5000 SEED=21191 target/release/spinel-properties scrub_boxed str_scrub_conv
 CASES=1000 SEED=21196 target/release/spinel-properties array_walk hash_walk hash_cursor
 target/release/spinel-properties hash_cursor cursor_state nested_state
 CASES=5000 SEED=21428 target/release/spinel-properties hash_indexed format_encoding
@@ -39,6 +40,8 @@ The default survey collects differences as data. Use `STRICT=1` to exit with sta
 | [Records](src/suites/records.rs) | Time, Set, Struct, Data and numeric parsing |
 | [State](src/suites/state.rs) | Changes to strings, arrays, nested elements and hashes through aliases and copies, frozen objects, blocks, paused array and hash enumerators |
 | [Encoding](src/suites/encoding.rs) | Literal deletion, substitution blocks and enumerators, typed and boxed numeric joins, object conversion during joins |
+
+The `scrub_boxed` family reads a String from a mixed Array so the compiler has to check its type at runtime. It compares the invalid byte sequences passed to the block, the result bytes, encoding and validity, and the exception class. Calls use a block alone, a block with `nil`, or a block with a replacement argument. The separate `str_scrub_conv` family also exercises blockless calls.
 
 The encoding suite records bytes, exact encoding names and validity. It runs in its own Ruby program so that its conversion methods do not change dispatch in the other probes.
 

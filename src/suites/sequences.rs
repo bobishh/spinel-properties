@@ -1,5 +1,11 @@
 use super::{Case, binary, wire};
-pub const FAMILIES: &[&str] = &["str_pad_lines", "range_ops", "enum_ops", "str_scrub_conv"];
+pub const FAMILIES: &[&str] = &[
+    "str_pad_lines",
+    "range_ops",
+    "enum_ops",
+    "str_scrub_conv",
+    "scrub_boxed",
+];
 fn subject(c: &Case) -> String {
     let tokens = &[
         "a", "z", "9", "\0", "\n", "\r\n", "::", "é", "α", "🙂", "\u{301}",
@@ -188,15 +194,19 @@ fn enumerable(c: &Case) -> String {
         format!("{op}:{xs}")
     }
 }
-fn scrub(c: &Case) -> String {
-    let op = c.pick(&[
-        "scrub_default",
-        "scrub_replacement",
-        "scrub_block",
-        "valid_encoding?",
-        "chars",
-        "codepoints",
-    ]);
+fn scrub(c: &Case, boxed: bool) -> String {
+    let op = if boxed {
+        c.pick(&["block", "nil", "both"])
+    } else {
+        c.pick(&[
+            "scrub_default",
+            "scrub_replacement",
+            "scrub_block",
+            "valid_encoding?",
+            "chars",
+            "codepoints",
+        ])
+    };
     let fragments = &[
         "",
         "80",
@@ -224,9 +234,10 @@ fn scrub(c: &Case) -> String {
     let mut choices = fragments.to_vec();
     choices.extend([joined.as_str(), random.as_str()]);
     let text = c.pick(&choices);
-    if op == "scrub_replacement" {
+    if boxed || op == "scrub_replacement" {
         format!(
-            "{op}:u{text}:{}",
+            "{op}:{}{text}:{}",
+            if boxed { c.pick(&["u", "u", "b"]) } else { "u" },
             c.pick(&[
                 "u",
                 "u3f",
@@ -248,7 +259,7 @@ pub(super) fn generate(c: &Case, f: &str) -> String {
         "str_pad_lines" => pad_lines(c),
         "range_ops" => range(c),
         "enum_ops" => enumerable(c),
-        "str_scrub_conv" => scrub(c),
+        "str_scrub_conv" | "scrub_boxed" => scrub(c, f == "scrub_boxed"),
         _ => unreachable!(),
     }
 }

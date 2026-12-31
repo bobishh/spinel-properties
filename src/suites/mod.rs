@@ -1,13 +1,17 @@
 mod boundaries;
+mod chains;
 mod collections;
 mod compatibility;
 mod dispatch;
 mod encoding;
+mod language;
 mod records;
 mod sequences;
 mod state;
 mod string_edges;
 mod text;
+mod values;
+mod walks;
 
 use hegel::{Database, Hegel, Settings, TestCase, generators as g};
 pub use state::standalone;
@@ -50,6 +54,10 @@ pub static SUITES: &[Suite] = &[
     worker!(string_edges),
     worker!(boundaries),
     worker!(dispatch),
+    worker!(chains),
+    worker!(walks),
+    worker!(language),
+    worker!(values),
 ];
 
 impl Suite {

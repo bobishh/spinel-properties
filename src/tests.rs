@@ -57,7 +57,7 @@ fn families_are_unique_and_repeatable() {
         }
         assert_eq!(ruby(&s.source(), &inputs).len(), inputs.len());
     }
-    assert_eq!(names.len(), 71);
+    assert_eq!(names.len(), 95);
 }
 #[test]
 fn generative_coverage() {
@@ -453,10 +453,10 @@ fn string_returns_and_failures_keep_exact_labels() {
 #[test]
 fn selection_keeps_compiler_regressions_replayable() {
     let standard = selected_families(&[]).unwrap();
-    assert_eq!(standard.len(), 58);
+    assert_eq!(standard.len(), 82);
     assert!(standard.contains(&"first_join"));
     assert!(!standard.contains(&"compare_limit"));
-    assert_eq!(selected_families(&["--all".into()]).unwrap().len(), 71);
+    assert_eq!(selected_families(&["--all".into()]).unwrap().len(), 95);
     assert_eq!(
         selected_families(&["compare_limit".into()]).unwrap(),
         ["compare_limit"]
@@ -467,6 +467,33 @@ fn selection_keeps_compiler_regressions_replayable() {
 #[test]
 fn generated_edges_cover_call_forms() {
     for (family, forms) in [
+        ("escape_pipeline", "escape quote"),
+        ("escaped_scan", "escape quote unchecked"),
+        ("scrub_origin", "setbyte checked_setbyte join copy checked"),
+        ("scrub_ascii", "default explicit block"),
+        ("pack_target", "m0 m M u"),
+        ("mixed_bound", "upper lower"),
+        ("array_future", "write delete read"),
+        ("hash_future", "write delete read"),
+        ("hash_insert", "each each_pair map"),
+        ("stored_index", "each map"),
+        ("symbol_range", "inclusive exclusive"),
+        ("closed_queue", "pop shift array_pop array_shift"),
+        (
+            "writer_route",
+            "method safe send assign line_method line_safe line_send",
+        ),
+        ("nil_control", "return divide safe"),
+        ("boolean_trace", "and or safe"),
+        ("unpack_rest", "tail head nested"),
+        ("ensure_flow", "return normal raise"),
+        ("pattern_guard", "array hash"),
+        ("rational_ops", "add sub mul div"),
+        ("integer_division", "divmod remainder modulo"),
+        ("complex_parts", "add sub mul div"),
+        ("float_relation", "compare reverse equal lt"),
+        ("calendar", "offset utc seconds"),
+        ("stream_offset", "read seek bytes"),
         ("pop_flag", "array queue array_shift queue_shift"),
         ("enum_method", "symbol invalid mutate string enum_for"),
         ("call_arity", "append count raise"),
@@ -491,5 +518,200 @@ fn generated_edges_cover_call_forms() {
         let rows = draw(family, 200, 730131);
         let actual: HashSet<_> = rows.iter().map(|s| s.split(':').nth(1).unwrap()).collect();
         assert_eq!(actual, forms.split_whitespace().collect(), "{family}");
+    }
+}
+
+#[test]
+fn generated_control_cases_use_fixed_unused_fields() {
+    for family in [
+        "array_future",
+        "hash_future",
+        "stream_offset",
+        "scrub_origin",
+    ] {
+        for request in draw(family, 300, 931207) {
+            let fields: Vec<_> = request.split(':').collect();
+            let op = fields[1];
+            match family {
+                "array_future" | "hash_future" if op != "write" => {
+                    assert_eq!(fields[3], "0", "{request}")
+                }
+                "stream_offset" if op == "bytes" => assert_eq!(fields[4], "0", "{request}"),
+                "scrub_origin" if !op.ends_with("setbyte") => {
+                    assert_eq!(fields[3], "1", "{request}")
+                }
+                _ => {}
+            }
+        }
+    }
+}
+
+#[test]
+fn cross_operation_contracts() {
+    const ASSIGNMENT: &str = r#"value:[["float", [63, 248, 0, 0, 0, 0, 0, 0]], 1]"#;
+    let checks: &[(&str, &[(&str, &str)])] = &[
+        (
+            "chains",
+            &[
+                (
+                    "escape_pipeline:escape:u78:u61:uc3a9",
+                    r#"value:[[[233], :"US-ASCII", true], [[233], :"UTF-8", true], true]"#,
+                ),
+                (
+                    "escaped_scan:escape:uc3a9:u80",
+                    r#"value:[[195, 169], :"UTF-8", true]"#,
+                ),
+                ("escaped_scan:unchecked:uc3a9:u80", "error:ArgumentError"),
+                ("scrub_origin:setbyte:u61:98", "value:[:TypeError, [98]]"),
+                (
+                    "scrub_origin:checked_setbyte:u61:98",
+                    "value:[:TypeError, [98]]",
+                ),
+                (
+                    "scrub_origin:join:bc3a9:1",
+                    r#"value:[[[195, 169], :"ASCII-8BIT", true], [195, 169]]"#,
+                ),
+                (
+                    "scrub_origin:checked:u61:1",
+                    r#"value:[[[97], :"UTF-8", true], [97]]"#,
+                ),
+                ("scrub_origin:copy:u61:1", "value:[:TypeError, [97]]"),
+                (
+                    "scrub_ascii:default:b80",
+                    r#"value:[[[63], :"US-ASCII", true], [], [[128], :"US-ASCII", false]]"#,
+                ),
+                (
+                    "scrub_ascii:block:bc3a9",
+                    r#"value:[[[33, 33], :"US-ASCII", true], [[195], [169]], [[195, 169], :"US-ASCII", false]]"#,
+                ),
+                (
+                    "pack_target:m0:u61:b",
+                    r#"value:[true, [[89, 81, 61, 61], :"US-ASCII", true]]"#,
+                ),
+                (
+                    "pack_target:m0:b61:uc3a9",
+                    r#"value:[true, [[195, 169, 89, 81, 61, 61], :"US-ASCII", true]]"#,
+                ),
+                (
+                    "mixed_bound:upper:9007199254740993:9007199254740993",
+                    "value:9007199254740993",
+                ),
+                (
+                    "mixed_bound:lower:9007199254740992:9007199254740993",
+                    "value:9007199254740993",
+                ),
+            ],
+        ),
+        (
+            "walks",
+            &[
+                (
+                    "array_future:write:1,2:9",
+                    "value:[[[1, 0], [9, 1]], [1, 9]]",
+                ),
+                ("array_future:delete:1,2:0", "value:[[[1, 0]], [1]]"),
+                (
+                    "array_future:read:1,2:0",
+                    "value:[[[1, 0], [2, 1]], [1, 2]]",
+                ),
+                (
+                    "hash_future:write:1,2:9",
+                    r#"value:[[[0, 1], [1, 9]], ["hash", [[0, 1], [1, 9]]]]"#,
+                ),
+                (
+                    "hash_future:delete:1,2:0",
+                    r#"value:[[[0, 1]], ["hash", [[0, 1]]]]"#,
+                ),
+                (
+                    "hash_future:read:1,2:0",
+                    r#"value:[[[0, 1], [1, 2]], ["hash", [[0, 1], [1, 2]]]]"#,
+                ),
+                (
+                    "hash_insert:map:1,2:9",
+                    r#"value:[:RuntimeError, ["hash", [[0, 1], [1, 2]]]]"#,
+                ),
+                (
+                    "hash_insert:each:1,2:9",
+                    r#"value:[:RuntimeError, ["hash", [[0, 1], [1, 2]]]]"#,
+                ),
+                ("stored_index:map:1,2:9:3", "value:[[1, 9], [1, 9]]"),
+                ("stored_index:each:1,2:9:3", "value:[[1, 9], [1, 9]]"),
+                (
+                    "symbol_range:inclusive:z:x:x",
+                    "value:[false, false, false]",
+                ),
+                ("symbol_range:inclusive:a:z:z", "value:[true, true, true]"),
+                (
+                    "symbol_range:exclusive:a:z:z",
+                    "value:[false, false, false]",
+                ),
+                ("closed_queue:pop:1:", "value:[:ThreadError, 0, true]"),
+                ("closed_queue:shift:0:1,2", "value:[1, 1, true]"),
+                ("closed_queue:array_shift:0:1,2", "value:[[], 2, true]"),
+            ],
+        ),
+        (
+            "language",
+            &[
+                ("writer_route:method:1", "value:[1, 1]"),
+                ("writer_route:safe:1", ASSIGNMENT),
+                ("writer_route:line_method:1", ASSIGNMENT),
+                ("writer_route:line_send:1", ASSIGNMENT),
+                ("writer_route:line_safe:1", ASSIGNMENT),
+                ("writer_route:send:1", "value:[1, 1]"),
+                ("writer_route:assign:1", ASSIGNMENT),
+                ("nil_control:return:0", "value::early"),
+                ("nil_control:divide:0", "error:ZeroDivisionError"),
+                ("nil_control:safe:0", "value:nil"),
+                ("nil_control:safe:2", "value:2"),
+                ("boolean_trace:and:0:7", "value:[false, [:left]]"),
+                ("boolean_trace:or:0:7", "value:[7, [:left, :right]]"),
+                ("boolean_trace:safe:0:7", "value:[nil, []]"),
+                ("unpack_rest:tail:1,2,3", "value:[1, [2], 3]"),
+                ("unpack_rest:head:", "value:[[], nil]"),
+                ("unpack_rest:nested:1,2", "value:[1, [2], 2]"),
+                ("ensure_flow:raise:4", "value:[:caught, [4, :ensure]]"),
+                ("ensure_flow:return:4", "value:[:returned, [4, :ensure]]"),
+                ("pattern_guard:array:1,2,3:0", "value:[1, [2, 3]]"),
+                ("pattern_guard:hash:1,2:0", "value::miss"),
+                ("pattern_guard:hash:1,2:2", "value:[1, [2]]"),
+            ],
+        ),
+        (
+            "values",
+            &[
+                ("rational_ops:add:1:2:1:3", "value:[5, 6]"),
+                ("rational_ops:div:1:2:0:1", "error:ZeroDivisionError"),
+                ("integer_division:divmod:-7:3", "value:[-3, 2]"),
+                ("integer_division:modulo:-7:3", "value:2"),
+                ("integer_division:remainder:-7:3", "value:-1"),
+                ("complex_parts:mul:1:2:3:4", "value:[-5, 10]"),
+                ("complex_parts:div:1:2:3:4", "value:[(11/25), (2/25)]"),
+                (
+                    "float_relation:compare:9007199254740993:9007199254740992",
+                    "value:1",
+                ),
+                (
+                    "float_relation:reverse:9007199254740993:9007199254740992",
+                    "value:-1",
+                ),
+                ("calendar:offset:0:3600", "value:[1970, 1, 1, 1, 3600]"),
+                ("calendar:utc:0:3600", r#"value:["time", 0, 0, true, 0]"#),
+                ("calendar:seconds:0:-19800", "value:[0, 30, 0, 365, 3]"),
+                ("stream_offset:read:u616263:1:1", "value:[[98], 2]"),
+                ("stream_offset:read:uc3a9:1:1", "value:[[169], 2]"),
+                ("stream_offset:read:u:1:1", "value:[nil, 1]"),
+                ("stream_offset:seek:u:0:1", "error:Errno::EINVAL"),
+                ("stream_offset:bytes:u6162:1:0", "value:[98, 2, true]"),
+            ],
+        ),
+    ];
+    for (suite, cases) in checks {
+        let inputs = cases.iter().map(|(input, _)| *input).collect::<Vec<_>>();
+        let output = replies(suite, &inputs);
+        assert_eq!(output.len(), cases.len());
+        for ((input, expected), reply) in cases.iter().zip(output) {
+            assert_eq!(reply, *expected, "{input}");
+        }
     }
 }

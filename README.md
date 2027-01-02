@@ -35,20 +35,20 @@ The two method sets declare 21,805 and 12,813 distinct targets. They share 133, 
 
 ## Results
 
-Measured on Apple silicon with [Spinel b700c9d43](https://github.com/matz/spinel/commit/b700c9d43ee874434981cb761226416fd4a9c5b1) and CRuby 4.0.10. Both engines used integer promotion. The Hegel run used exact string encodings, seed 20270102 and 1,000 draws per family.
+Measured on Apple silicon with [Spinel 3106f35c9](https://github.com/matz/spinel/commit/3106f35c9c01570645697b02cc58b4424cc58ba1) and CRuby 4.0.10. Both engines used integer promotion. The Hegel run used exact string encodings, seed 20270102 and 1,000 draws per family.
 
 | Engine | Families run | Replies compared | Same | Different | Of which unsupported | Failed builds |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| AOT | 579 | 579,000 | 523,267 | 55,733 | 0 | 3 |
-| Fluxpinel | 582 | 582,000 | 504,317 | 77,683 | 3,799 | 0 |
+| AOT | 579 | 579,000 | 523,903 | 55,097 | 0 | 3 |
+| Fluxpinel | 582 | 582,000 | 509,477 | 72,523 | 2,799 | 0 |
 
-AOT could not compile the suites for `capture_slice`, `compare_limit` and `comparison_error`. Those 3,000 draws are excluded. Neither run had worker errors. The unsupported column counts differing replies of `error:NotImplementedError`. Draws can repeat and several differences can share one cause.
+AOT matched every reply in 479 families and Fluxpinel in 452. AOT could not compile the suites for `capture_slice`, `compare_limit` and `comparison_error`. Those 3,000 draws are excluded. Neither run had worker errors. The unsupported column counts differing replies of `error:NotImplementedError`. Draws can repeat and several differences can share one cause.
 
 The standalone comparison counts **programs**. All 1,758 produced a nonempty CRuby reference. A match requires a successful exit and byte-identical stdout. The runner records stderr separately.
 
 | Set | Engine | Same | Different stdout | Nonzero exit | Failed build |
 | --- | --- | ---: | ---: | ---: | ---: |
-| 1,247 method programs | AOT | 315 | 15 | 761 | 156 |
+| 1,247 method programs | AOT | 316 | 15 | 760 | 156 |
 | | Fluxpinel | 621 | 35 | 591 | — |
 | 112 load checks | AOT | 76 | 0 | 36 | 0 |
 | | Fluxpinel | 93 | 0 | 19 | — |
@@ -69,7 +69,7 @@ The full inventory counts distinct public method names qualified by owner and ca
 
 The first part includes 2,220 core methods. The 66 names without a call belong to the debugger’s remote, editor and IRB integration (40) and to IMAP authentication (26). A call counts even if it raised an exception. Of the 8,998 calls in the last two parts, 469 were seen only inside other library methods and 369 used recorded transports or stand-in objects. An isolated ARM64 Linux guest supplied 112 of the names. The count says what the tests reach on CRuby. The tables above show what the Spinel engines match. 19 of 1,387 further candidate import paths could not be loaded.
 
-The guest also ran 144 small programs covering process control, synthetic user and group records, terminals, socket metadata, ObjectSpace, Fiddle and logging. AOT matched 70 and differed on 6. Fluxpinel matched 61 and differed on 5. The remaining 68 and 78 respectively could not complete a comparison. Guest runs overlap the macOS inventory and require separate VM infrastructure. The repository commands below run the Hegel and standalone sets only.
+On Spinel b700c9d43 the guest also ran 144 small programs covering process control, synthetic user and group records, terminals, socket metadata, ObjectSpace, Fiddle and logging. AOT matched 70 and differed on 6. Fluxpinel matched 61 and differed on 5. The remaining 68 and 78 respectively could not complete a comparison. Guest runs overlap the macOS inventory and require separate VM infrastructure. The repository commands below run the Hegel and standalone sets only.
 
 ## Run both engines
 

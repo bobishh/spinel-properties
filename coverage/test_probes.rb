@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "open3"
+require "prism"
 require "minitest/autorun"
 require_relative "probes"
 
@@ -81,5 +82,128 @@ class ProbeResultTest < Minitest::Test
     assert_equal 0, ApiProbes.status(row)
     assert_equal 1, ApiProbes.status(row.merge(flux: "diff"))
     assert_equal 2, ApiProbes.status(row.merge(flux: "diff", aot: "exit1"))
+  end
+end
+
+class RestrictedProbeTest < Minitest::Test
+  def test_restricted_programs_require_explicit_selection
+    refute ApiProbes.catalog.keys.any? { |name| name.start_with?("restricted/") }
+    programs = ApiProbes.catalog(restricted: true)
+    assert_equal 170, programs.size
+    assert_equal 3_855, programs.values.flatten.uniq.size
+    assert_equal ["restricted/startup/argf_read"],
+                 ApiProbes.select(["ARGF.getc"], restricted: true).keys
+    assert_raises(ArgumentError) { ApiProbes.select(["restricted/openssl"]) }
+  end
+
+  def test_restricted_worker_denies_fork
+    Dir.mktmpdir do |dir|
+      script = <<~'CODE'
+        abort unless ENV["PATH"] == "/nonexistent"
+        abort unless ENV["GEM_HOME"].start_with?(ENV["HOME"] + "/")
+        abort unless ENV["BUNDLE_IGNORE_CONFIG"] == "1"
+        begin
+          pid = Process.fork { exit! }
+          Process.wait(pid)
+          abort "fork succeeded"
+        rescue Errno::EPERM
+          puts :denied
+        end
+      CODE
+      command = [RbConfig.ruby, "--disable-gems", "-e", script]
+      unless RUBY_PLATFORM.include?("darwin")
+        assert_raises(RuntimeError) { ApiProbes.run(dir, "cruby", command, restricted: true) }
+        return
+      end
+      assert_equal "ok", ApiProbes.run(dir, "cruby", command, restricted: true)
+      assert_equal "denied\n", File.read("#{dir}/cruby.out")
+    end
+  end
+end
+
+class RestrictedGemsTest < Minitest::Test
+  def test_restricted_programs_keep_installed_gems_without_a_gem_path_override
+    return unless RUBY_PLATFORM.include?("darwin")
+    previous = ENV.delete("GEM_PATH")
+    begin
+      Dir.mktmpdir do |dir|
+        cmd = [RbConfig.ruby, "-e", "p Gem.path.include?(Gem.default_dir)"]
+        assert_equal "ok", ApiProbes.run(dir, "cruby", cmd, restricted: true)
+        assert_equal "true\n", File.read("#{dir}/cruby.out")
+        assert_equal "ok", ApiProbes.run(dir, "cruby", cmd, restricted: true, startup: true)
+        assert_equal "false\n", File.read("#{dir}/cruby.out")
+      end
+    ensure
+      ENV["GEM_PATH"] = previous
+    end
+  end
+end
+
+class VisitorSourceTest < Minitest::Test
+  def test_each_prism_visitor_has_static_calls_for_all_sample_nodes
+    programs = ApiProbes.catalog(restricted: true)
+    Dir.mktmpdir do |dir|
+      %w[compiler dispatcher dot inspect mutation ripper visitor].each do |kind|
+        name = "restricted/imports/prism_#{kind}"
+        file = ApiProbes.source_path(name, dir)
+        assert_equal dir, File.dirname(file)
+        text = File.read(file)
+        calls = text.scan(/visitor\.(visit_\w+_node)\(node\)/).flatten
+        targets = programs.fetch(name).grep(/#visit_\w+_node$/).map { |m| m.split("#").last }
+        assert_equal 151, calls.uniq.length
+        assert_equal targets.sort, calls.sort
+        assert Prism.parse(text).success?
+      end
+    end
+  end
+end
+
+class ProbeTimeoutTest < Minitest::Test
+  def test_only_parameter_generation_gets_a_longer_run_budget
+    assert_equal 180, ApiProbes.runtime_seconds("restricted/openssl/generated_dh")
+    assert_equal 20, ApiProbes.runtime_seconds("restricted/openssl/requests")
+    assert_equal 20, ApiProbes.runtime_seconds("load/socket")
+  end
+end
+
+class RestrictedWriteTest < Minitest::Test
+  def test_restricted_workers_can_only_write_inside_the_worker_directory
+    return unless RUBY_PLATFORM.include?("darwin")
+
+    Dir.mktmpdir do |dir|
+      outside = File.join(dir, "outside")
+      code = <<~'CODE'
+        File.write("local", "allowed")
+        begin
+          File.write(ARGV.fetch(0), "outside")
+          abort "unexpected write"
+        rescue Errno::EPERM, Errno::EACCES
+          puts File.read("local")
+        end
+      CODE
+      cmd = [RbConfig.ruby, "--disable-gems", "-e", code, outside]
+      assert_equal "ok", ApiProbes.run(dir, "cruby", cmd, restricted: true)
+      assert_equal "allowed\n", File.read("#{dir}/cruby.out")
+      refute File.exist?(outside)
+    end
+  end
+end
+
+class StartupModeTest < Minitest::Test
+  def test_argf_and_env_disable_gems_without_losing_frozen_literals
+    Dir.mktmpdir do |root|
+      %w[argf_read env_changes].each do |file|
+        command = nil
+        probe = ApiProbes.clone
+        probe.define_singleton_method(:run) do |dir, stage, cmd, **options|
+          command = cmd
+          "exit1"
+        end
+        probe.compare(root, "restricted/startup/#{file}", [], "compiler", "flux")
+        output, status = Open3.capture2(*command[0...-1], "-e", 'p ["".frozen?, defined?(Gem)]')
+        assert status.success?
+        assert_equal "[true, nil]\n", output
+      end
+    end
   end
 end

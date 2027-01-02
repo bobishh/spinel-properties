@@ -5,6 +5,7 @@ require "fileutils"
 require "json"
 require "rbconfig"
 require "tmpdir"
+require_relative "prism_visitors"
 
 # Each API program owns its declarations. A target is not an assertion that
 # the program reached it, particularly after a failure in a required library.
@@ -13,19 +14,32 @@ module ApiProbes
   ROOT = File.expand_path("../probes", __dir__)
   module_function
 
-  def catalog
-    @catalog ||= Dir["#{ROOT}/**/*.rb"].sort.to_h do |file|
-      key = file.delete_prefix(ROOT + "/").delete_suffix(".rb")
-      targets = File.read(file)[/^# targets: (.*)$/, 1].to_s.split
-      raise "Missing targets in #{file}" if targets.empty? && !key.start_with?("load/")
-      [key, targets]
-    end
+  def source_path(name, dir)
+    file = "#{ROOT}/#{name}.rb"
+    return file if File.file?(file)
+    generated = File.join(dir, File.basename(file))
+    File.write(generated, PrismVisitors.expand(File.read(file + ".in")))
+    generated
   end
 
-  def select(filters)
-    return catalog if filters.empty?
+  def catalog(restricted: false)
+    @catalogs ||= {}
+    @catalogs[restricted] ||= Dir["#{ROOT}/**/*.{rb,rb.in}"].sort.filter_map do |file|
+      next unless file.start_with?("#{ROOT}/restricted/") == restricted
+      key = file.delete_prefix(ROOT + "/").delete_suffix(".in").delete_suffix(".rb")
+      source = File.read(file)
+      source = PrismVisitors.expand(source) if file.end_with?(".in")
+      targets = source[/^# targets: (.*)$/, 1].to_s.split
+      raise "Missing targets in #{file}" if targets.empty? && !key.start_with?("load/")
+      [key, targets]
+    end.to_h
+  end
+
+  def select(filters, restricted: false)
+    available = catalog(restricted:)
+    return available if filters.empty?
     filters.each_with_object({}) do |filter, selected|
-      matches = catalog.select do |key, targets|
+      matches = available.select do |key, targets|
         key == filter || key.start_with?(filter + "/") || targets.include?(filter)
       end
       raise ArgumentError, "No probe for #{filter}" if matches.empty?
@@ -33,10 +47,20 @@ module ApiProbes
     end
   end
 
-  def isolated(command)
+  def isolated(command, restricted: false, root: nil)
+    if restricted && !RUBY_PLATFORM.include?("darwin")
+      raise "Restricted probes require macOS sandbox-exec with process-fork denied"
+    end
     case RUBY_PLATFORM
     when /darwin/
-      ["/usr/bin/sandbox-exec", "-p", "(version 1)(allow default)(deny network*)", *command]
+      policy = "(version 1)(allow default)(deny network*)"
+      args = ["/usr/bin/sandbox-exec"]
+      if restricted
+        args.push("-D", "ROOT=#{File.realpath(root)}")
+        policy += '(deny process-fork)(deny file-write*)' \
+                  '(allow file-write* (subpath (param "ROOT")) (literal "/dev/null"))'
+      end
+      [*args, "-p", policy, *command]
     when /linux/
       ["unshare", "--user", "--map-root-user", "--net", "--", *command]
     else
@@ -44,7 +68,12 @@ module ApiProbes
     end
   end
 
-  def run(dir, stage, command, box: false)
+  def runtime_seconds(name)
+    # Fresh DH parameters have variable generation time even on the same machine.
+    name == "restricted/openssl/generated_dh" ? 180 : 20
+  end
+
+  def run(dir, stage, command, box: false, restricted: false, startup: false, seconds: 20)
     Dir.mktmpdir("worker-") do |root|
       %w[home tmp work].each { |name| Dir.mkdir(File.join(root, name)) }
       env = ENV.to_h.slice("PATH", "GEM_HOME", "GEM_PATH")
@@ -52,8 +81,18 @@ module ApiProbes
                  "LC_ALL" => RUBY_PLATFORM.include?("darwin") ? "en_US.UTF-8" : "C.UTF-8",
                  "FLUXPINEL_CACHE" => "#{root}/cache")
       env["RUBY_BOX"] = "1" if box
-      seconds = stage == "compile" ? "180" : "20"
-      pid = Process.spawn(env, "timeout", "-k", "2", seconds, *isolated(command),
+      if stage == "compile"
+        env.merge!(ENV.to_h.slice("LIBRARY_PATH", "CPATH"))
+      end
+      if restricted
+        gems = File.join(env.fetch("HOME"), "gems")
+        env["GEM_HOME"] = gems
+        env["GEM_PATH"] = [gems, (env.fetch("GEM_PATH") { Gem.default_dir } unless startup)].compact.join(File::PATH_SEPARATOR)
+        env["BUNDLE_IGNORE_CONFIG"] = "1"
+        command = ["/usr/bin/env", "PATH=/nonexistent", *command]
+      end
+      seconds = 180 if stage == "compile"
+      pid = Process.spawn(env, "timeout", "-k", "2", seconds.to_s, *isolated(command, restricted:, root:),
                           unsetenv_others: true, chdir: "#{root}/work", in: File::NULL,
                           out: "#{dir}/#{stage}.out", err: "#{dir}/#{stage}.err")
       result = Process.wait2(pid).last
@@ -65,18 +104,21 @@ module ApiProbes
   end
 
   def compare(root, name, targets, aot, flux)
-    file = "#{ROOT}/#{name}.rb"
     dir = File.join(root, name)
     FileUtils.mkdir_p(dir)
-    box = name.start_with?("ruby_box/")
+    file = source_path(name, dir)
+    options = {seconds: runtime_seconds(name), box: name.start_with?("ruby_box/"), restricted: name.start_with?("restricted/"),
+               startup: name.start_with?("restricted/startup/")}
+    ruby = [RbConfig.ruby]
+    ruby << "--disable-all" if name.match?(%r{\Arestricted/startup/(argf|env)_})
     row = {name:, targets:, sha256: Digest::SHA256.file(file).hexdigest}
-    row[:cruby] = run(dir, "cruby", [RbConfig.ruby, "--enable-frozen-string-literal", file], box:)
+    row[:cruby] = run(dir, "cruby", [*ruby, "--enable-frozen-string-literal", file], **options)
     if row[:cruby] == "ok"
-      row[:flux] = run(dir, "flux", [flux, file], box:)
+      row[:flux] = run(dir, "flux", [flux, file], **options)
       Dir.mktmpdir("program-") do |bin|
         app = "#{bin}/app"
         row[:compile] = run(dir, "compile", [aot, *FLAGS, file, "-o", app])
-        row[:aot] = run(dir, "aot", [app], box:) if row[:compile] == "ok"
+        row[:aot] = run(dir, "aot", [app], **options) if row[:compile] == "ok"
       end
       %i[flux aot].each do |engine|
         next unless row[engine]
@@ -93,8 +135,10 @@ module ApiProbes
   end
 
   def main(args)
+    args = args.dup
+    restricted = !!args.delete("--restricted")
     list = args.first == "--list"
-    selected = select(list ? args.drop(1) : args)
+    selected = select(list ? args.drop(1) : args, restricted:)
     if list
       selected.each { |name, targets| puts [name, *targets].join("\t") }
       return 0
@@ -104,7 +148,9 @@ module ApiProbes
                        "release", "spinel-properties")
     jobs = Integer(ENV.fetch("JOBS", "1"))
     raise "JOBS must be positive" unless jobs.positive?
-    raise "Network isolation unavailable" unless system(*isolated(["/usr/bin/true"]))
+    Dir.mktmpdir do |root|
+      raise "Worker isolation unavailable" unless system(*isolated(["/usr/bin/true"], restricted:, root:))
+    end
     versions = IO.popen({"RUBY" => RbConfig.ruby}, [runner, "--check-versions"], &:read)
     raise "Fluxpinel target check failed" unless $?.success?
     versions << IO.popen([aot, "--version"], &:read)

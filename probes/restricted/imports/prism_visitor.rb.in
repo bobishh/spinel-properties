@@ -1,0 +1,10 @@
+# targets: Prism::BasicVisitor#visit Prism::BasicVisitor#visit_all Prism::BasicVisitor#visit_child_nodes Prism::Visitor#visit_*
+require "rubygems"
+require "prism"
+require "prism/visitor"
+root = Prism.parse("a(1)").value
+visitor = Prism::Visitor.new
+p visitor.visit(nil)
+p visitor.visit_all([root, nil]).length
+p visitor.visit_child_nodes(root).class
+# visit each node

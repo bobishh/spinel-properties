@@ -1,0 +1,8 @@
+# targets: Prism::DotVisitor#digraph Prism::DotVisitor#to_dot Prism::DotVisitor#visit_*
+require "rubygems"
+require "prism"
+require "prism/dot_visitor"
+root = Prism.parse("a(1)").value
+visitor = Prism::DotVisitor.new
+# visit each node
+p [visitor.digraph.class.name, visitor.to_dot.lines.count { |line| line.include?('->') }]

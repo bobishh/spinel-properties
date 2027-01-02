@@ -1,0 +1,15 @@
+# targets: Prism::Translation::Ripper#column Prism::Translation::Ripper#error? Prism::Translation::Ripper#filename Prism::Translation::Ripper#lineno Prism::Translation::Ripper#parse Prism::Translation::Ripper#source Prism::Translation::Ripper.lex Prism::Translation::Ripper.lex_state_name Prism::Translation::Ripper.parse Prism::Translation::Ripper.sexp Prism::Translation::Ripper.sexp_raw Prism::Translation::Ripper#visit_*
+require "rubygems"
+require "prism"
+require "prism/translation/ripper"
+root = Prism.parse("a(1)").value
+api = Prism::Translation::Ripper
+text = "x + 1"
+p api.parse(text)
+p api.lex(text).map { |entry| entry.take(3) }
+p api.lex_state_name(1)
+p api.sexp(text)
+p api.sexp_raw(text)
+parser = api.new("x =")
+p [parser.parse, parser.error?, parser.source, parser.filename, parser.lineno, parser.column]
+# visit each node

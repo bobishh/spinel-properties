@@ -1,0 +1,7 @@
+# targets: Prism::MutationCompiler#visit_*
+require "rubygems"
+require "prism"
+require "prism/mutation_compiler"
+root = Prism.parse("a(1)").value
+visitor = Prism::MutationCompiler.new
+# visit each node

@@ -1,0 +1,10 @@
+# targets: Prism::Compiler#visit Prism::Compiler#visit_all Prism::Compiler#visit_child_nodes Prism::Compiler#visit_*
+require "rubygems"
+require "prism"
+require "prism/compiler"
+root = Prism.parse("a(1)").value
+visitor = Prism::Compiler.new
+p visitor.visit(nil)
+p visitor.visit_all([root, nil]).length
+p visitor.visit_child_nodes(root).class
+# visit each node

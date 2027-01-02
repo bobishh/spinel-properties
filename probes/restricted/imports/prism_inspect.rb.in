@@ -1,0 +1,9 @@
+# targets: Prism::InspectVisitor#commands Prism::InspectVisitor#compose Prism::InspectVisitor#indent Prism::InspectVisitor.compose Prism::InspectVisitor#visit_*
+require "rubygems"
+require "prism"
+require "prism/inspect_visitor"
+root = Prism.parse("a(1)").value
+visitor = Prism::InspectVisitor.new
+# visit each node
+p [visitor.indent, visitor.commands.length, visitor.compose.lines.length]
+p Prism::InspectVisitor.compose(root)

@@ -1,0 +1,18 @@
+# targets: Prism::Dispatcher#dispatch Prism::Dispatcher#dispatch_once Prism::Dispatcher#listeners Prism::Dispatcher#register Prism::Dispatcher#register_public_methods Prism::Dispatcher#visit_*
+require "rubygems"
+require "prism"
+require "prism/dispatcher"
+root = Prism.parse("a(1)").value
+visitor = Prism::Dispatcher.new
+class Observer
+  def on_integer_node_enter(node)
+    p [:integer, node.value]
+  end
+end
+observer = Observer.new
+visitor.register(observer, :on_integer_node_enter)
+visitor.register_public_methods(observer)
+p visitor.listeners.keys
+visitor.dispatch(root)
+visitor.dispatch_once(root)
+# visit each node

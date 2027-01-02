@@ -91,9 +91,9 @@ module ApiProbes
         env["BUNDLE_IGNORE_CONFIG"] = "1"
         command = ["/usr/bin/env", "PATH=/nonexistent", *command]
       end
-      seconds = 180 if stage == "compile"
-      pid = Process.spawn(env, "timeout", "-k", "2", seconds.to_s, *isolated(command, restricted:, root:),
-                          unsetenv_others: true, chdir: "#{root}/work", in: File::NULL,
+      command = isolated(command, restricted:, root:)
+      command.unshift("timeout", "-k", "2", seconds.to_s) unless stage == "compile"
+      pid = Process.spawn(env, *command, unsetenv_others: true, chdir: "#{root}/work", in: File::NULL,
                           out: "#{dir}/#{stage}.out", err: "#{dir}/#{stage}.err")
       result = Process.wait2(pid).last
       return "exit#{result.exitstatus || -result.termsig}" unless result.success?

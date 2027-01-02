@@ -14,7 +14,7 @@ The [original](cases/old.tsv) and [additional](cases/new.tsv) case lists describ
 | Language and objects | Argument forwarding, blocks, patterns, closures, constants, method dispatch, exceptions, frozen objects and control flow |
 | State and I/O | Fibers, queues, partial reads, stream offsets, path operations, random streams and JSON values |
 
-The [standalone corpus](probes/) contains **1,247 method programs** and **112 library load checks**. A second set of **170 restricted programs** adds the following cases.
+The [standalone corpus](probes/) contains **1,247 method programs** and **112 library load checks**. A second set of **399 restricted programs** adds the following cases.
 
 | Programs | Area | Examples |
 | ---: | --- | --- |
@@ -23,8 +23,15 @@ The [standalone corpus](probes/) contains **1,247 method programs** and **112 li
 | 49 | [Additional imports](probes/restricted/imports/) | Prism, RDoc Markdown, SyntaxSuggest, REXML, Psych, JSON extensions, BigDecimal and OptionParser |
 | 41 | [OpenSSL](probes/restricted/openssl/) | Encoding, certificates, signatures, ciphers and a TLS handshake over a local UNIX socket pair |
 | 63 | [Library behavior](probes/restricted/stdlib/) | RubyGems, Bundler, debugger commands, IRB, type analysis, mail protocols and closed sockets |
+| 76 | [RubyGems](probes/restricted/rubygems/) | Commands, package archives, signing policies, dependency resolution, DNS records and HTTP clients over recorded transports |
+| 41 | [Bundler](probes/restricted/bundler/) | Gemfile evaluation, lockfiles, version solving, the command line, settings and plugins |
+| 40 | [Other libraries](probes/restricted/libraries/) | DRb, Rinda, Fiddle, REXML, Tempfile, IMAP structures, type analysis and methods defined on single objects |
+| 17 | [RDoc](probes/restricted/rdoc/) | Parsers, markup formatters, code objects, comments and generators |
+| 12 | [Debugger](probes/restricted/debug/) | Breakpoints, sessions, configuration and frame inspection |
+| 11 | [RBS](probes/restricted/rbs/) | Type checks, annotations, sorting and runtime test hooks |
+| 32 | [IRB](probes/restricted/irb/), [Minitest](probes/restricted/minitest/), [Net](probes/restricted/net/), [Rake](probes/restricted/rake/), [Racc](probes/restricted/racc/), [Test::Unit](probes/restricted/test_unit/) and [Prism](probes/restricted/prism/) | Console commands, reporters, mail and HTTP protocols, task plans, grammars, workers and translation |
 
-The two method sets declare 21,805 and 3,855 distinct targets. They share 133, giving **25,527 distinct declarations**. A target names a selectable test. A load error or early exception can stop the program before it reaches that method. Some tests use in-memory transports, command recorders or simulated failures.
+The two method sets declare 21,805 and 12,813 distinct targets. They share 133, giving **34,485 distinct declarations**. A target names a selectable test. A load error or early exception can stop the program before it reaches that method. Some tests use in-memory transports, command recorders or simulated failures.
 
 ## Results
 
@@ -37,7 +44,7 @@ Measured on Apple silicon with [Spinel b700c9d43](https://github.com/matz/spinel
 
 AOT could not compile the suites for `capture_slice`, `compare_limit` and `comparison_error`. Those 3,000 draws are excluded. Neither run had worker errors. The unsupported column counts differing replies of `error:NotImplementedError`. Draws can repeat and several differences can share one cause.
 
-The standalone comparison counts **programs**. All 1,529 produced a nonempty CRuby reference. A match requires a successful exit and byte-identical stdout. The runner records stderr separately.
+The standalone comparison counts **programs**. All 1,758 produced a nonempty CRuby reference. A match requires a successful exit and byte-identical stdout. The runner records stderr separately.
 
 | Set | Engine | Same | Different stdout | Nonzero exit | Failed build |
 | --- | --- | ---: | ---: | ---: | ---: |
@@ -45,14 +52,22 @@ The standalone comparison counts **programs**. All 1,529 produced a nonempty CRu
 | | Fluxpinel | 621 | 35 | 591 | — |
 | 112 load checks | AOT | 76 | 0 | 36 | 0 |
 | | Fluxpinel | 93 | 0 | 19 | — |
-| 170 restricted programs | AOT | 16 | 1 | 106 | 47 |
-| | Fluxpinel | 46 | 5 | 119 | — |
+| 399 restricted programs | AOT | 18 | 1 | 272 | 108 |
+| | Fluxpinel | 86 | 8 | 305 | — |
 
 ### Method coverage
 
 A separate CRuby trace sampled up to 64 distinct requests per family. Across 36,741 requests it observed 804 of 816 targeted methods on the selected owners. Of 1,468 declared family–method pairs, 1,439 had a matching call. The other 29 had no matching call in the sample.
 
-The broader inventory combined core, default startup, ARGF and ENV, RubyGems, selected libraries and optional imports. It contained **26,452 distinct public method names qualified by owner and call type**, including 2,220 core methods. CRuby recorded 26,370 on macOS. An isolated ARM64 Linux guest supplied the remaining 82. This includes calls that raised exceptions, calls through wrappers and platform-specific behavior. The inventory covers selected imports. Another 1,387 candidate file paths, including build tools and internal implementation files, were not evaluated as independent imports.
+The full inventory counts distinct public method names qualified by owner and call type. CRuby called **35,450 of 35,516**.
+
+| Part of the inventory | Names | Called on CRuby |
+| --- | ---: | ---: |
+| Core, default startup, ARGF and ENV, RubyGems, selected libraries and optional imports | 26,452 | 26,452 |
+| Further import paths, load orders and Linux-only methods | 8,579 | 8,513 |
+| Methods of anonymous classes, single objects and inherited accessors | 485 | 485 |
+
+The first part includes 2,220 core methods. The 66 names without a call belong to the debugger’s remote, editor and IRB integration (40) and to IMAP authentication (26). A call counts even if it raised an exception. Of the 8,998 calls in the last two parts, 469 were seen only inside other library methods and 369 used recorded transports or stand-in objects. An isolated ARM64 Linux guest supplied 112 of the names. The count says what the tests reach on CRuby. The tables above show what the Spinel engines match. 19 of 1,387 further candidate import paths could not be loaded.
 
 The guest also ran 144 small programs covering process control, synthetic user and group records, terminals, socket metadata, ObjectSpace, Fiddle and logging. AOT matched 70 and differed on 6. Fluxpinel matched 61 and differed on 5. The remaining 68 and 78 respectively could not complete a comparison. Guest runs overlap the macOS inventory and require separate VM infrastructure. The repository commands below run the Hegel and standalone sets only.
 
@@ -102,7 +117,7 @@ ruby coverage/probes.rb --restricted --list 'Prism::Visitor#visit_if_node'
 ruby coverage/probes.rb --restricted restricted/startup
 ```
 
-Omit filters to run a whole set. Set `JOBS` to control parallelism. Set `CPATH` and `LIBRARY_PATH` for the compiler if native dependencies are outside its search paths. For restricted programs, `GEM_PATH` defaults to the selected Ruby installation’s gem directory. Startup probes use an empty gem directory. The runner enables frozen string literals on CRuby. ARGF and ENV probes also disable optional startup features with `--disable-all`. The AOT flags are `--int-overflow=promote -O 0`. Runtime limits are 20 seconds per process and 180 seconds for fresh DH parameters. Compilation has a 180-second limit.
+Omit filters to run a whole set. Set `JOBS` to control parallelism. Set `CPATH` and `LIBRARY_PATH` for the compiler if native dependencies are outside its search paths. For restricted programs, `GEM_PATH` defaults to the selected Ruby installation’s gem directory. Startup probes use an empty gem directory. The runner enables frozen string literals on CRuby. ARGF and ENV probes also disable optional startup features with `--disable-all`. The AOT flags are `--int-overflow=promote -O 0`. Runtime limits are 20 seconds per process and 180 seconds for fresh DH parameters.
 
 Each `api-*` directory under `REPORTS` (default `reports/`) contains versions, `results.jsonl` and per-program stdout and stderr. A failed CRuby run invalidates that comparison. A failed build skips AOT execution. For Prism visitors the runner expands [151 node fixtures](cases/prism.tsv) into direct Ruby calls and saves the generated source alongside the result.
 

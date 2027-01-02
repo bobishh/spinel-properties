@@ -89,8 +89,8 @@ class RestrictedProbeTest < Minitest::Test
   def test_restricted_programs_require_explicit_selection
     refute ApiProbes.catalog.keys.any? { |name| name.start_with?("restricted/") }
     programs = ApiProbes.catalog(restricted: true)
-    assert_equal 170, programs.size
-    assert_equal 3_855, programs.values.flatten.uniq.size
+    assert_equal 399, programs.size
+    assert_equal 12_813, programs.values.flatten.uniq.size
     assert_equal ["restricted/startup/argf_read"],
                  ApiProbes.select(["ARGF.getc"], restricted: true).keys
     assert_raises(ArgumentError) { ApiProbes.select(["restricted/openssl"]) }

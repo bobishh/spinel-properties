@@ -14,19 +14,12 @@ pub fn prepare(spinel: &str, source: &Path, output: &Path, interpreted: bool) ->
         candidate.arg(source);
         return Ok(candidate);
     }
-    let mut child = Command::new(spinel)
+    let status = Command::new(spinel)
         .arg(source)
         .arg("-o")
         .arg(output)
-        .spawn()?;
-    match child.wait_timeout(Duration::from_secs(180))? {
-        Some(status) => ensure!(status.success(), "Spinel compilation failed: {status}"),
-        None => {
-            let _ = child.kill();
-            child.wait()?;
-            bail!("Spinel compilation timed out")
-        }
-    }
+        .status()?;
+    ensure!(status.success(), "Spinel compilation failed: {status}");
     Ok(Command::new(output))
 }
 

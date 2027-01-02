@@ -1,0 +1,2 @@
+require "ripper"
+puts :loaded

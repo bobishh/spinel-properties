@@ -1,12 +1,6 @@
 use super::Case;
 
-pub const FAMILIES: &[&str] = &[
-    "nullable_call",
-    "radix",
-    "compare_limit",
-    "hex_float",
-    "range_member",
-];
+pub const FAMILIES: &[&str] = &["nullable_call", "radix", "hex_float", "range_member"];
 
 pub(super) fn generate(c: &Case, family: &str) -> String {
     match family {

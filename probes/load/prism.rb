@@ -1,0 +1,2 @@
+require "prism"
+puts :loaded

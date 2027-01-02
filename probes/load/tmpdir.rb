@@ -1,0 +1,2 @@
+require "tmpdir"
+puts :loaded

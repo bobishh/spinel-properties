@@ -1,0 +1,2 @@
+require "ostruct"
+puts :loaded

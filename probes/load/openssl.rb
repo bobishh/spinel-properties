@@ -1,0 +1,2 @@
+require "openssl"
+puts :loaded

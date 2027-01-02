@@ -1,0 +1,23 @@
+# targets: Ripper::SexpBuilder#on_var_alias Ripper::SexpBuilder#on_var_field Ripper::SexpBuilder#on_var_ref Ripper::SexpBuilder#on_vcall Ripper::SexpBuilder#on_void_stmt Ripper::SexpBuilder#on_when Ripper::SexpBuilder#on_while Ripper::SexpBuilder#on_while_mod Ripper::SexpBuilder#on_word_add Ripper::SexpBuilder#on_word_new Ripper::SexpBuilder#on_words_add Ripper::SexpBuilder#on_words_beg Ripper::SexpBuilder#on_words_new Ripper::SexpBuilder#on_words_sep Ripper::SexpBuilder#on_xstring_add Ripper::SexpBuilder#on_xstring_literal Ripper::SexpBuilder#on_xstring_new Ripper::SexpBuilder#on_yield Ripper::SexpBuilder#on_yield0 Ripper::SexpBuilder#on_zsuper
+require "ripper"
+b = Ripper::SexpBuilder.new("x + 1")
+p [:var_alias,b.on_var_alias("x", :arg1)]
+p [:var_field,b.on_var_field("x")]
+p [:var_ref,b.on_var_ref("x")]
+p [:vcall,b.on_vcall("x")]
+p [:void_stmt,b.on_void_stmt()]
+p [:when,b.on_when("x", :arg1, :arg2)]
+p [:while,b.on_while("x", :arg1)]
+p [:while_mod,b.on_while_mod("x", :arg1)]
+p [:word_add,b.on_word_add("x", :arg1)]
+p [:word_new,b.on_word_new()]
+p [:words_add,b.on_words_add("x", :arg1)]
+p [:words_beg,b.on_words_beg("x")]
+p [:words_new,b.on_words_new()]
+p [:words_sep,b.on_words_sep("x")]
+p [:xstring_add,b.on_xstring_add("x", :arg1)]
+p [:xstring_literal,b.on_xstring_literal("x")]
+p [:xstring_new,b.on_xstring_new()]
+p [:yield,b.on_yield("x")]
+p [:yield0,b.on_yield0()]
+p [:zsuper,b.on_zsuper()]

@@ -1,0 +1,41 @@
+# targets: Psych::Visitors::YAMLTree#visit_Range Psych::Visitors::YAMLTree#visit_Complex Psych::Visitors::YAMLTree#visit_Rational Psych::Visitors::YAMLTree#visit_Regexp Psych::Visitors::YAMLTree#visit_Encoding Psych::Visitors::YAMLTree#visit_Enumerator Psych::Visitors::YAMLTree#visit_Class Psych::Visitors::YAMLTree#visit_Module Psych::Visitors::YAMLTree#visit_Object Psych::Visitors::YAMLTree#visit_Exception Psych::Visitors::YAMLTree#visit_NameError
+require "psych"
+
+builder = Psych::TreeBuilder.new
+v = Psych::Visitors::YAMLTree.create({}, builder)
+v.start
+builder.start_document([], [], false)
+v.visit_Range((1...4))
+builder.end_document(true)
+builder.start_document([], [], false)
+v.visit_Complex(Complex(2, 3))
+builder.end_document(true)
+builder.start_document([], [], false)
+v.visit_Rational(Rational(1, 3))
+builder.end_document(true)
+builder.start_document([], [], false)
+v.visit_Regexp(/x/i)
+builder.end_document(true)
+builder.start_document([], [], false)
+v.visit_Encoding(Encoding::UTF_8)
+builder.end_document(true)
+builder.start_document([], [], false)
+v.visit_Enumerator([3, 4].each)
+builder.end_document(true)
+builder.start_document([], [], false)
+v.visit_Class(String)
+builder.end_document(true)
+builder.start_document([], [], false)
+v.visit_Module(Enumerable)
+builder.end_document(true)
+builder.start_document([], [], false)
+v.visit_Object(Object.new)
+builder.end_document(true)
+builder.start_document([], [], false)
+v.visit_Exception(ArgumentError.new("bad"))
+builder.end_document(true)
+builder.start_document([], [], false)
+v.visit_NameError(NameError.new("unknown"))
+builder.end_document(true)
+v.finish
+p [:serialized, v.tree.yaml]

@@ -1,12 +1,24 @@
 # spinel-properties
 
-Compare the same Ruby program under [Spinel](https://github.com/matz/spinel) and CRuby 4.0. [Hegel](https://docs.rs/hegeltest/) generates inputs outside the compiler. Each suite compiles once, then two long-lived processes answer the same requests. The runner records disagreements and keeps sampling.
+Compare the same Ruby program under [Spinel](https://github.com/matz/spinel) and the CRuby release targeted by Fluxpinel. [Hegel](https://docs.rs/hegeltest/) generates inputs outside the compiler. Each suite compiles once, then two long-lived processes answer the same requests. The runner records disagreements and keeps sampling.
 
 ## Run
 
-Use stable Rust, CRuby 4.0.x and a [built Spinel checkout](https://github.com/matz/spinel#building) on your PATH. CI uses CRuby 4.0.6. The runner links the official Hegel Rust crate. The Ruby probes have no dependency on Hegel.
+Use stable Rust and a [built Spinel checkout](https://github.com/matz/spinel#building). Put the exact CRuby release shown by `fluxpinel --version` on `PATH` for tests, examples and coverage. This revision targets **CRuby 4.0.10**. Keep `RUBY` pointed at the same interpreter. The runner links the official Hegel Rust crate. The Ruby probes have no dependency on Hegel.
+
+For the packaged AOT and Fluxpinel comparison, run the following from this directory. Set `AOT` and `FLUXPINEL` to absolute paths from one checkout. The [replay script](./replay.sh) checks the selected CRuby against the Fluxpinel target before starting either survey. By default it runs all 582 families with `EXACT_ENCODING=1`, `STRICT=1`, 1000 cases and seed 20270102. Set `EXACT_ENCODING=0` explicitly only to reproduce historical encoding comparisons.
+
+```sh
+RUBY="$(command -v ruby)" \
+AOT=/path/to/spinel/bin/spinel \
+FLUXPINEL=/path/to/spinel/fluxpinel/build/fluxpinel \
+./replay.sh
+```
+
+For direct runs, select [exact string encodings](coverage/exact.md) explicitly. A direct Fluxpinel run checks the reported target before starting workers. AOT alone does not report a Ruby target, so check against the matching Fluxpinel build first. See [CRuby call coverage](coverage/trace.md) for tracing the same exported programs.
 
 ~~~sh
+export EXACT_ENCODING=1
 cargo test --release --locked
 cargo build --release --locked
 target/release/spinel-properties --list
@@ -14,7 +26,7 @@ CASES=1000 SEED=20608 target/release/spinel-properties
 bash examples.sh
 ~~~
 
-The default run compares 185 families. Use `--list` to list all 197 names and `--all` to include the compiler regression suites. Some Spinel revisions emit invalid C for Complex comparisons or boxed arguments. The runner treats a failed build as an error, so the default survey leaves the two affected programs out. Selecting any family by name compiles its entire suite.
+A direct run without arguments compares 580 families. Use `--list` to list all 582 names and `--all` to include the two compiler regression families, `compare_limit` and `comparison_error`. Selecting a family by name compiles its entire suite. A failed compilation is recorded separately from a mismatched answer. The paired run uses `--int-overflow=promote` for AOT. With that flag, `capture_slice` can also fail to compile. Use `--export EMPTY_DIR 64 --all` to export up to 64 distinct requests per family for tracing.
 
 Pass family names to narrow the run. Set `SPINEL` to a specific compiler executable, `RUBY` to the reference interpreter for the survey, or `REPORTS` to an output directory. Set `FLUXPINEL` to the path of the Fluxpinel executable to run the same suites directly in the interpreter. This takes precedence over `SPINEL`. The report records the selected executable’s version. The standalone examples use `spinel diff` and the Ruby on PATH. Each invocation writes fresh reports under `examples-*` in the output directory.
 
@@ -44,11 +56,15 @@ STRICT=1 target/release/spinel-properties array_state
 spinel diff examples/frozen_append.rb
 ```
 
-The default survey collects differences as data. Use `STRICT=1` to exit with status 1 on any difference. Build failures and worker errors exit with status 2 in either mode. Both workers must terminate each reply with LF or CRLF. A partial line at EOF is a worker error and does not count as a draw. If a suite fails to compile, the runner records its name, selected families and error in `buildErrors`, lists those families separately in the summary and continues with the next suite. Never count a failed build as an agreement. Each worker must return exactly one reply per request. After the last comparison or reduction, the runner closes both input streams and allows ten seconds for both workers to close stdout and exit successfully. Missing or extra replies, timeouts and failed exits appear in `workerError`. A shutdown error has an empty `input` because it applies to the whole family.
+The default direct survey collects differences as data. Use `STRICT=1` to exit with status 1 on any difference. The packaged replay defaults to strict mode and returns the higher status of the two runs. Set `STRICT=0` to collect differences without failing the replay. Build failures and worker errors exit with status 2 in either mode. Both workers must terminate each reply with LF or CRLF. A partial line at EOF is a worker error and does not count as a draw. If a suite fails to compile, the runner records its name, selected families and error in `buildErrors`, lists those families separately in the summary and continues with the next suite. Never count a failed build as an agreement. Each worker must return exactly one reply per request. After the last comparison or reduction, the runner closes both input streams and allows ten seconds for both workers to close stdout and exit successfully. Missing or extra replies, timeouts and failed exits appear in `workerError`. A shutdown error has an empty `input` because it applies to the whole family.
+
+## Standalone API probes
+
+Use [the API probe runner](coverage/probes.md) to select a method, a group or a library load. The 1,247 method programs declare 21,805 distinct targets. Another 112 programs check library loading. These run in fresh processes separately from Hegel. To locate the source of a particular method, run `ruby coverage/probes.rb --list 'Array#collect'`.
 
 ## Review checks
 
-Use the same seed, case count and compiler options on the base and the proposed change. The normal survey and `--all` include the 22 review families. To run just those families locally, pass `--review`.
+Use the same seed, case count and compiler options on the base and the proposed change. The normal survey and `--all` include the 24 review families. To run just those families locally, pass `--review`.
 
 ~~~sh
 CASES=10000 SEED=310177 SPINEL=/path/to/base/bin/spinel target/release/spinel-properties --review
@@ -60,6 +76,7 @@ For each changed family, compare the examples as well as the counts. Check effec
 
 | Programs | Observations |
 |---|---|
+| [Guards](suites/review_guards.rb) | Zero and nil in short-circuit expressions with large integers, plus method names and block calls when a Hash transform receives the wrong object |
 | [Calls](suites/review_calls.rb) and [dispatch](suites/review_dispatch.rb) | Early return, exceptions, safe navigation, radix conversion, Array versus Queue, destructive slicing and a captured Hash key |
 | [Strings](suites/review_bytes.rb) | Exact encoding and bytes of integer output, Regexp escaping, complemented translations and mutation during scrub |
 | [Boundaries](suites/review_bounds.rb) | Descending string ranges, signed hex Float bit patterns and the same mixed range inline and stored near ±2⁵³ |
@@ -158,8 +175,28 @@ spinel diff hash_cursor-1.rb
 
 The runner keeps the shortest observed request per operation. It separates limit reads by type and reader, transform calls by receiver and argument count, stored walks by edit, and generator steps by yield shape. Text probes retain up to 16 operations or patterns per family in discovery order. Formatting probes group by operator and format string. `format_encoding` also separates format encodings and integer ranges for `%c`. Numeric probes separate CRuby integer results outside the signed 64-bit range. Stateful probes group requests by initial state and first differing operation. For stateful cases it also deletes steps while preserving that operation as the first disagreement and emits a standalone Ruby candidate. Check the standalone program independently before reporting a compiler bug. Removing dispatch can change type inference.
 
-Draws can repeat. Several differences can have one cause, and [Spinel documents intentional differences](https://github.com/matz/spinel/blob/master/docs/limitations.md), including integer overflow policy and encoding support. The typed-value probes group US-ASCII results with UTF-8. Text probes, `format_encoding` and `join_encoding` retain the exact encoding label. `format_encoding` compares bytes and validity for `sprintf` and String#% with US-ASCII, UTF-8 and binary formats. `join_encoding` checks bytes, encoding and validity for mixed and nested arrays, including empty strings and invalid US-ASCII bytes. The original `literal` probe combines deletion and substitution. Use `slice_literal` to isolate deletion and include NUL in the needle as well as the receiver.
+The shared request loop returns `error:NotImplementedError` for unsupported operations and keeps reading. The `unsupported` count is the subset of mismatches with this candidate reply. An early worker exit still fails the run.
+
+Draws can repeat. Several differences can have one cause, and [Spinel documents intentional differences](https://github.com/matz/spinel/blob/master/docs/limitations.md), including integer overflow policy and encoding support. Without `EXACT_ENCODING=1`, the direct runner groups US-ASCII results with UTF-8 in typed-value probes. Text probes, `format_encoding` and `join_encoding` retain the exact encoding label. `format_encoding` compares bytes and validity for `sprintf` and String#% with US-ASCII, UTF-8 and binary formats. `join_encoding` checks bytes, encoding and validity for mixed and nested arrays, including empty strings and invalid US-ASCII bytes. The original `literal` probe combines deletion and substitution. Use `slice_literal` to isolate deletion and include NUL in the needle as well as the receiver.
 
 ## Automation
 
 [GitHub Actions](https://github.com/bobishh/spinel-properties/actions/workflows/compare.yml) builds Spinel master on pushes to main, pull requests, Monday mornings at 04:23 UTC and manual runs. The job summary records the Spinel revision and per-family counts. Download the `comparison` artifact for the probes, saved inputs, standalone candidates and reports. Scheduled runs vary the base seed with the run number. Use the manual form to specify a seed and case count.
+
+## Follow-up operations
+
+The postpack suite checks scrub, strip, join and regexp matching on a reused buffer, including encoding names. It also checks exception precedence for frozen strings with explicit US-ASCII tags. The feedback and hash_guard suites observe generator replies and Hash subclass dispatch. Run these in isolation with the following command.
+
+~~~sh
+target/release/spinel-properties entry_reply transform_override packed_scrub packed_strip packed_join packed_match frozen_tags
+~~~
+
+## Additional state and dispatch cases
+
+The 13 new families share the same line protocol as the earlier surveys. Compare the logs of visits and user method calls, exception metadata, and the state of the receiver after each operation. Hash-key checks compare equality relations in a single process because hash values vary between processes. The safe_keys family is separate so a compiler failure cannot hide results from other Hash cases.
+
+~~~sh
+CASES=1000 SEED=20270102 target/release/spinel-properties hash_windows generator_exit indexed_unpack hash_count_item safe_bang_keys mapping_fetch mapping_steps transform_keywords safe_keys packed_key mutable_tags ascii_codepoint complex_walk
+~~~
+
+Set FLUXPINEL to run the same command with the interpreter. Inspect workerError and buildErrors before comparing the number of completed requests.

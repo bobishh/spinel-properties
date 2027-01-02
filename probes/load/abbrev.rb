@@ -1,0 +1,2 @@
+require "abbrev"
+puts :loaded

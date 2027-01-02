@@ -1,0 +1,2 @@
+require "expect"
+puts :loaded

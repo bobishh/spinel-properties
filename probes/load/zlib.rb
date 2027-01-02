@@ -1,0 +1,2 @@
+require "zlib"
+puts :loaded

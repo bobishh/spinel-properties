@@ -1,0 +1,2 @@
+require "continuation"
+puts :loaded

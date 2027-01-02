@@ -1,0 +1,2 @@
+require "objspace"
+puts :loaded

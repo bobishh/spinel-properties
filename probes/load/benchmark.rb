@@ -1,0 +1,2 @@
+require "benchmark"
+puts :loaded

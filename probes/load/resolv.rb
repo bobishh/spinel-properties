@@ -1,0 +1,2 @@
+require "resolv"
+puts :loaded

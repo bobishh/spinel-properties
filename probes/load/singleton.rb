@@ -1,0 +1,2 @@
+require "singleton"
+puts :loaded

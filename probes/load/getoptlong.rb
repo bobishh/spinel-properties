@@ -1,0 +1,2 @@
+require "getoptlong"
+puts :loaded

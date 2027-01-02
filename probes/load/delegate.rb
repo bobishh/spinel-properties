@@ -1,0 +1,2 @@
+require "delegate"
+puts :loaded

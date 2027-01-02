@@ -1,0 +1,2 @@
+require "rss"
+puts :loaded

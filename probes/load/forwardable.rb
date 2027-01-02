@@ -1,0 +1,2 @@
+require "forwardable"
+puts :loaded

@@ -1,0 +1,2 @@
+require "enumerator"
+puts :loaded

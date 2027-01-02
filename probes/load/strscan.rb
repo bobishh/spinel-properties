@@ -1,0 +1,2 @@
+require "strscan"
+puts :loaded

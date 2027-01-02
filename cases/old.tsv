@@ -1,0 +1,219 @@
+text	captures	Regexp.new,String#scan,String#gsub,String#match,String#split,MatchData#begin,MatchData#end	Optional, nested, empty and named captures in scan results, offsets and replacements
+text	literal	String#slice!,String#sub,String#gsub	Delete and replace literal needles including empty strings and embedded NUL
+text	unicode	Regexp.new,String#scan,String#gsub,String#match,String#split	Case-insensitive regexp matching across expanded Unicode folds
+text	generated	Regexp.new,String#scan,String#gsub,String#match,String#split	Combine bounded regexp atoms, lookaheads and repetition and inspect substitutions
+text	clusters	String#grapheme_clusters,String#scan,String#gsub	Compare grapheme regexp matches with emoji clusters and line separators
+text	binary	String#scan,String#gsub	Match binary subjects with arbitrary high bytes and preserve replacement encoding
+text	anchors	Regexp.new,String#scan,String#gsub,String#match,String#split	Observe line, absolute and word boundaries with zero-width matches
+text	classes	Regexp.new,String#scan,String#gsub,String#match,String#split	Compare Unicode properties, POSIX classes, digit classes and line breaks
+text	repeat	Regexp.new,String#scan,String#gsub,String#match,String#split	Exercise greedy, reluctant and empty alternatives during repeated matching
+text	str_split	String#split	Split on empty, whitespace and NUL-containing separators with signed limits
+text	str_part	String#partition,String#rpartition,String#index,String#rindex	Search in both directions for literal and regexp separators with signed offsets
+text	str_charset	String#tr,String#tr_s,String#delete,String#count,String#squeeze	Use complemented sets, ranges, escaped punctuation and multibyte replacements
+text	str_trim	String#chomp,String#chop,String#strip,String#lstrip,String#rstrip,String#delete_prefix,String#delete_suffix,String#start_with?,String#end_with?,String#include?	Trim whitespace, CRLF, NUL and explicit affixes or query their presence
+text	sub_backref	String#sub,String#gsub,String#match,MatchData#begin,MatchData#end,MatchData#pre_match,MatchData#post_match,MatchData#captures,MatchData#values_at	Expand replacement references or hashes and inspect optional and empty captures
+text	pack_unpack	Array#pack,String#unpack	Encode then decode numeric, Base64, text and padded fields with matching directives
+text	re_advanced	Regexp.escape,Regexp.new,String#match,MatchData#captures	Check escaped literals, backreferences, lookbehind, atomic groups and inline options
+collections	str_slice	String#slice,String#slice!,String#byteslice,String#byteindex,String#byterindex	Compare character and byte slicing, destructive reads and open-ended ranges
+collections	str_case	String#upcase,String#downcase,String#swapcase,String#capitalize	Compare default and ASCII-only case transformations
+collections	str_format	Kernel#sprintf,String#%	Format typed values with UTF-8, ASCII and binary templates
+collections	format_encoding	Kernel#sprintf,String#%,String#encoding,String#valid_encoding?	Observe result bytes, exact labels and validity across template encodings
+collections	join_encoding	Array#join	Check separator compatibility and encoding across nested arrays and mixed scalar elements
+collections	arr_ops	Array#slice,Array#rotate,Array#flatten,Array#compact,Array#uniq,Array#zip,Array#bsearch_index,Array#join	Transform nested arrays, slice by ranges and search with comparison or predicate blocks
+collections	num_ops	String#to_i,Float#round,Float#floor,Float#ceil,Float#truncate,Integer#div,Integer#modulo,Integer#divmod,Integer#remainder,Integer#<<,Integer#>>,Integer#bit_length,Integer#to_s,Integer#round,Integer#floor,Integer#ceil,Integer#truncate	Exercise signed arithmetic, shifts, base conversion and rounding precision
+collections	hash_ops	Hash#merge,Hash#slice,Hash#except,Hash#transform_keys,Hash#transform_values,Hash#invert,Hash#fetch_values,Hash#dig	Observe key selection, transformations, missing defaults and nested access
+sequences	str_pad_lines	String#ljust,String#rjust,String#center,String#lines,String#each_line,String#reverse,String#succ,String#next	Pad using repeated text, split records with optional chomp and transform sequences
+sequences	range_ops	Range#to_a,Range#size,Range#count,Range#include?,Range#cover?,Range#step,Range#first,Range#last,Range#minmax,Range#bsearch	Compare inclusive and exclusive ranges, membership, stepping and two search protocols
+sequences	enum_ops	Enumerable#tally,Enumerable#group_by,Enumerable#chunk,Enumerable#slice_when,Enumerable#slice_before,Enumerable#each_cons,Enumerable#each_slice,Array#minmax,Enumerable#minmax_by,Enumerable#flat_map,Enumerable#filter_map,Array#take_while,Array#drop_while	Group mixed values, split at adjacent matches or nil and compute extrema or filtered prefixes
+sequences	str_scrub_conv	String#scrub,String#valid_encoding?,String#chars,String#codepoints	Compare default, replacement and block cleanup with validity and character conversion
+sequences	scrub_boxed	String#scrub	Observe rejected bytes and conflicting arguments through a mixed receiver
+records	time_ops	Time.utc,Time.at,Time#strftime,Time#+,Time#-,Time#<=>,Time#round,Time#floor,Time#ceil,Time#wday,Time#yday,Time#monday?,Time#tuesday?,Time#wednesday?,Time#thursday?,Time#friday?,Time#saturday?,Time#sunday?	Construct UTC or epoch values and compare arithmetic, calendar fields, rounding and formatting
+records	set_ops	Set#include?,Set#flatten,Set#keep_if,Set#reject!,Set#|,Set#&,Set#-,Set#^,Set#==,Set#subset?,Set#proper_subset?,Set#superset?,Set#disjoint?	Check set algebra, nested flattening, relations and destructive filter return identity
+records	struct_data	Struct.new,Data.define,Struct#to_a,Struct#values_at,Struct#dig,Data#with,Struct#==,Struct#eql?,Data#==,Data#eql?,Struct#to_h,Data#to_h,Struct#deconstruct,Data#deconstruct,Struct#deconstruct_keys,Data#deconstruct_keys,Struct#members,Data#members	Compare records, project fields, update immutable data and preserve original values
+records	parse_ops	String#hex,String#oct,String#to_f,Kernel#Integer,Kernel#Float,String#sum	Parse integers and floats with non-raising conversion and compute bounded checksums
+state	array_walk	Array#each,Enumerator#next,Enumerator#peek,Enumerator#rewind,Enumerable#sum,Enumerable#map,Enumerable#select,Enumerable#reduce,Array#[]=,Array#pop	Interleave cursor reads with walks that mutate future elements
+state	hash_walk	Hash#each,Enumerator#next,Enumerator#peek,Enumerator#rewind,Enumerable#map,Enumerable#sum,Hash#[]=,Hash#delete	Resume enumeration while replacing values, deleting keys or attempting new entries
+state	hash_indexed	Enumerable#each_with_index,Enumerator#with_index,Hash#each_key,Hash#each_value,Enumerable#map,Enumerator#next,Enumerator#peek,Enumerator#rewind,Enumerator#next_values,Enumerator#peek_values,Hash#[]=,Hash#delete	Compare indexed pair, key and value walks with paused cursors and live updates
+state	nested_state	Kernel#dup,Kernel#clone,Array#freeze,String#freeze,String#<<,Array#[]=,Array#map!	Track mutation of shared string elements across frozen and shallow-copied arrays
+state	hash_cursor	Hash#each,Enumerator#peek,Enumerator#next,Enumerator#rewind,Enumerator#size,Kernel#dup,Kernel#clone,Hash#clear,Hash#[]=,Hash#delete	Copy or reset active hash cursors as the underlying entries change
+state	array_state	Kernel#dup,Kernel#clone,Array#freeze,Array#replace,Array#clear,Array#<<,Array#shift,Array#pop,Array#reverse!,Array#uniq!,Array#map!,Array#reject!,Array#select!,Array#delete,Enumerable#each_with_index	Interleave aliasing, freezing, copying, self replacement and filtering with source changes
+state	hash_state	Kernel#dup,Kernel#clone,Hash#freeze,Hash#replace,Hash#clear,Hash#[]=,Hash#delete,Hash#shift,Hash#merge!,Hash#transform_values!,Hash#fetch,Hash#delete_if,Hash#keep_if	Observe aliased and frozen hash mutation, conflict blocks and missing-key fallback
+state	string_state	String#dup,Kernel#clone,String#freeze,String#replace,String#clear,String#force_encoding,String#valid_encoding?,String#ascii_only?,String#<<,String#scrub!,String#scrub,String#gsub!	Track string state across copying, retagging, appending and cleanup of invalid bytes
+state	cursor_state	Array#each,Enumerator#peek,Enumerator#next,Enumerator#rewind,Enumerator#size,Kernel#dup,Kernel#clone,Array#clear,Array#<<,Array#shift,Enumerable#map,Enumerable#take	Copy and reset paused array cursors while the source grows or shrinks
+encoding	slice_literal	String#slice!	Record removed value and remaining receiver across incompatible literal encodings
+encoding	sub_encoding	String#sub,String#gsub,Enumerator#with_index,Enumerator#each	Check replacement encoding for direct blocks, stored enumerators and zero-width patterns
+encoding	join_numeric	Array#join	Compare typed and boxed integer or float joins with an encoded separator
+encoding	join_coercion	Array#join	Vary element position and observe conversion order through to_str, to_ary and to_s
+compatibility	wide_bits	Integer#allbits?,Integer#anybits?,Integer#nobits?,Integer#[]	Test masks and bit indexes on either side of a large power of two
+compatibility	float_clamp	Comparable#clamp	Clamp integer and float receivers to inclusive and exclusive float ranges
+compatibility	complex_coerce	Integer#coerce	Coerce complex operands with integer or floating imaginary parts
+compatibility	scanner_edit	StringScanner#pos=,StringScanner#charpos,StringScanner#pos,String#replace	Re-read cursor positions after replacing the scanner source
+compatibility	pread_buffer	StringIO#pread,StringIO#pos	Read at a fixed offset with a caller buffer and observe identity, encoding and cursor
+string_edges	first_join	Array#join	Select initial encoding with nested, nil, numeric and US-ASCII elements
+string_edges	escape_label	Regexp.escape,Regexp.quote	Observe exact output encoding, input preservation and identity of escaped text
+string_edges	sub_tail	String#sub,String#gsub,Enumerator#each	Track encoding when a replacement leaves an untouched suffix or inserts at a lookahead
+string_edges	complement	String#tr,String#tr_s,String#tr!,String#tr_s!	Compare complemented translations and squeezing, including nil results and receiver changes
+string_edges	append_guard	String#<<,String#concat	Check error precedence for frozen, mutable and boxed string receivers
+string_edges	scrub_argument	String#scrub,String#scrub!,String#valid_encoding?	Record argument evaluation and deferred conversion including errors and side effects
+string_edges	copy_scan	String#freeze,Kernel#clone,String#dup,String#gsub!,String#scrub	Preserve checked or unscanned validity after copies and failed substitutions
+boundaries	nullable_call	Comparable#clamp,Integer#anybits?	Compare ordinary and safe navigation when argument evaluation raises or changes the receiver
+boundaries	radix	Integer#inspect,String#inspect,NilClass#inspect	Evaluate explicit base and extra arguments on typed and mixed receivers
+complex_limit	compare_limit	Integer#<,Integer#<=,Float#>,Float#>=,Integer#upto,Integer#downto	Compare numbers against complex limits including nullable and direct block walks
+boundaries	hex_float	String#to_f	Parse hexadecimal floats across signs, exponents and malformed suffixes
+boundaries	range_member	Range#include?,Range#member?,Range#cover?	Compare binary string membership and coverage at inclusive and exclusive endpoints
+dispatch	slice_length	String#slice!	Observe receiver bytes after length or index conversion fails on a boxed string
+dispatch	pop_flag	Thread::Queue#pop,Thread::Queue#shift,Array#pop,Array#shift	Contrast queue nonblocking flags with array removal counts at a shared call site
+dispatch	io_assignment	IO#pos=,IO#lineno=,IO#pos,IO#lineno	Compare assignment expression results and stored position after numeric coercion
+dispatch	fetch_binding	Hash#fetch	Observe ordinary and rest parameter binding in fallback blocks with nil keys
+dispatch	enum_method	Kernel#to_enum,Kernel#enum_for	Pass symbol, string or invalid method names and mutate a string after construction
+dispatch	fill_length	Array#fill	Test integer, float, complex, nil and boxed fill lengths and resulting array state
+dispatch	transform_count	Hash#transform_keys!,Hash#transform_values!	Evaluate excessive arguments and valid blocks against optional hash receivers
+chains	escape_pipeline	String#tr,Regexp.escape,Regexp.quote,String#ascii_only?	Check text after complemented translation followed by regexp escaping
+chains	escaped_scan	Regexp.escape,Regexp.quote,String#scrub	Observe replacement validation after prior escaping or untouched input
+chains	scrub_origin	String#setbyte,String#valid_encoding?,String#dup,Array#join,String#scrub	Track conversion timing after byte edits, joins, copies and validity checks
+chains	scrub_ascii	String#force_encoding,String#scrub,String#valid_encoding?	Check US-ASCII replacement bytes and fragments passed to the scrub block
+chains	pack_target	Array#pack,String#encoding,String#valid_encoding?	Inspect identity and encoded bytes after appending into a supplied buffer
+chains	mixed_bound	Comparable#clamp,Ruby::range	Clamp an Integer against a range with a single Float endpoint
+walks	array_future	Enumerable#each_with_index,Enumerable#map,Array#[]=,Array#pop	Replace or remove an unvisited element while mapping a saved indexed walk
+walks	hash_future	Enumerable#map,Hash#[]=,Hash#delete	Modify a future key while iterating a saved Hash map
+walks	hash_insert	Enumerable#map,Hash#each,Hash#each_pair,Hash#[]=	Attempt insertion while a saved Hash enumerator is active
+walks	stored_index	Array#map,Array#each,Enumerator#with_index,Array#[]=	Observe live element replacement through an offset indexed walk
+walks	symbol_range	Range#include?,Range#member?,Range#cover?	Compare membership and coverage of inclusive and exclusive Symbol ranges
+walks	closed_queue	Thread::Queue#close,Thread::Queue#closed?,Thread::Queue#pop,Thread::Queue#shift,Array#pop,Array#shift	Dispatch pop and shift with numeric arguments to a closed queue or array
+language	writer_route	IO#pos=,IO#lineno=,IO#pos,IO#lineno,Kernel#send,Method#call,Ruby::safe_navigation	Compare writer return values and stored offsets across invocation forms
+language	nil_control	Ruby::safe_navigation,Ruby::return,Comparable#clamp,Integer#/	Check early exit and division by zero while evaluating a nullable call
+language	boolean_trace	Ruby::&&,Ruby::||,Ruby::safe_navigation	Record exactly which operands run for each branch
+language	unpack_rest	Ruby::multiple_assignment,Ruby::splat,Ruby::destructuring	Assign head, rest and tail values from empty or nested arrays
+language	ensure_flow	Ruby::return,Ruby::rescue,Ruby::ensure	Observe ensure after normal completion, early return and rescued raise
+language	pattern_guard	Ruby::in,Ruby::guard	Apply a numeric guard to the first element of arrays and nested hashes
+values	rational_ops	Rational#+,Rational#-,Rational#*,Rational#/,Rational#numerator,Rational#denominator	Check normalized parts after arithmetic on two rational numbers
+values	integer_division	Integer#divmod,Integer#remainder,Integer#modulo	Compare quotient and remainder conventions with signed operands
+values	complex_parts	Complex#+,Complex#-,Complex#*,Complex#/,Complex#real,Complex#imaginary	Observe real and imaginary components after arithmetic
+values	float_relation	Integer#<=>,Float#<=>,Integer#==,Integer#<,Integer#to_f	Compare integer and converted float operands in both directions
+values	calendar	Time.at,Time#getlocal,Time#getutc,Time#utc_offset,Time#year,Time#month,Time#day,Time#hour,Time#min,Time#sec,Time#yday,Time#wday,Time#to_i	Check local components and UTC conversion at a supplied offset
+values	stream_offset	StringIO#pos=,StringIO#pos,StringIO#read,StringIO#seek,StringIO#getbyte,StringIO#eof?	Inspect byte position and EOF after a read, relative seek or byte fetch
+limits	lazy_limit	Integer#upto,Integer#downto,Enumerable#first,Enumerator#next,Enumerator#size	Separate construction from deferred comparisons against noninteger limits
+limits	stored_bound	Range#end,Range#last,Range#cover?,Range#max,Comparable#clamp	Track exact upper bounds in stored ranges with a floating lower endpoint
+limits	range_convert	Range#include?,Range#member?,Ruby::to_str	Count implicit string conversions during range membership tests
+deferred	deferred_hash	Enumerable#each_slice,Enumerable#each_cons,Enumerable#reverse_each,Enumerable#each_entry,Hash#select,Hash#filter,Hash#reject,Enumerator#size	Edit a hash before requesting a saved enumerator's size and entries
+deferred	boxed_walk	Enumerator#peek,Enumerator#next,Enumerable#map,Enumerable#each_with_index,Enumerator#size,Enumerator#each	Compare external cursor state with live mapping and deferred argument validation
+deferred	transform_arity	Hash#transform_keys,Hash#transform_keys!,Hash#transform_values,Hash#transform_values!,NameError#name,NameError#receiver,NoMethodError#args	Observe argument effects and errors on nil and Hash transform receivers
+yields	yield_shape	Enumerator::Yielder#yield,Enumerable#map,Enumerable#find,Enumerable#find_index,Enumerator#with_index,Enumerator#each	Distinguish no arguments, one array and separate yielded values
+yields	yield_reply	Enumerator::Yielder#yield,Enumerator#each,Enumerator#each_with_index,Enumerator#with_index,Ruby::break,Ruby::ensure	Track generator replies and cleanup after indexed completion or break
+arity	call_arity	String#<<,Integer#<<,String#count,Enumerable#count	Observe argument evaluation and precedence of arity errors across successive calls
+writes	indexed_write	Array#[],Array#[]=,Ruby::compound_assignment	Track index, receiver and argument evaluation on indexed updates
+writes	attribute_write	Ruby::attribute_assignment,Ruby::compound_assignment	Observe writer return handling and short-circuiting on a user attribute
+writes	unpack_convert	Ruby::destructuring,Ruby::splat,Ruby::to_ary,Ruby::to_a	Contrast implicit array conversion with splat conversion on assignment
+writes	capture_write	Ruby::closure,Ruby::block_parameter	Trace writes to an outer variable and block parameter shadowing
+writes	slice_write	Array#[]=,Array#freeze	Test slice replacement with ranges, self-aliases and frozen receivers
+arguments	optional_value	Ruby::def,Ruby::optional_argument	Compare default evaluation when a positional argument is omitted or falsey
+arguments	keyword_value	Ruby::keywords,Ruby::double_splat	Separate omitted and explicit falsey keywords from keyword rest
+arguments	delegate_call	Ruby::forwarding,Ruby::splat,Ruby::double_splat,Ruby::block_argument,Ruby::yield	Pass positional rest, named options and a block across a delegator
+arguments	splat_convert	Ruby::splat,Ruby::to_a	Observe array conversion success, nil fallback and wrong return type
+arguments	block_arity	Kernel#proc,Proc#call,Ruby::lambda,Ruby::destructuring	Compare lambda arity errors with proc destructuring and default parameters
+exits	ensure_priority	Ruby::return,Ruby::ensure,Kernel#raise	Resolve competing return and raise inside nested ensure clauses
+exits	retry_limit	Ruby::retry,Ruby::rescue,Ruby::ensure	Check replay count and cleanup when a rescued operation retries
+exits	rescue_select	Ruby::rescue,Ruby::else,Kernel#raise	Route grouped exceptions, fallback handlers and successful completion
+exits	loop_control	Ruby::break,Ruby::next,Ruby::redo,Array#map	Observe map return value and callback order after block control transfers
+exits	transfer	Kernel#catch,Kernel#throw,Ruby::ensure	Unwind nested catches and unmatched tags through cleanup
+objects	virtual_call	Ruby::inheritance,Ruby::method_dispatch,Ruby::super	Trace base, overridden and inherited method implementations
+objects	super_call	Ruby::super,Ruby::yield,Kernel#block_given?	Compare implicit and explicit superclass calls with block forwarding
+objects	method_alias	Ruby::alias,Kernel#method,Method#call	Invoke the original implementation through an alias and bound method
+objects	object_copy	Kernel#dup,Kernel#clone,Kernel#freeze,Kernel#frozen?,BasicObject#equal?	Check freeze state and shared referenced objects after a shallow copy
+objects	order_value	Comparable#between?,Comparable#clamp,Array#min,Array#max,Ruby::<=>	Apply a custom comparison to bounds and array extrema
+patterns	hash_match	Ruby::in,Ruby::hash_pattern,Ruby::double_splat	Match required keys, reject extras or capture the remainder
+patterns	pin_match	Ruby::in,Ruby::pin	Match repeated or nested array elements against a pinned variable
+patterns	match_protocol	Ruby::in,Ruby::deconstruct,Ruby::deconstruct_keys	Observe which decomposition hook runs and whether it requests all keys
+patterns	branch_value	Ruby::case,Ruby::ternary,Ruby::safe_navigation	Inspect class and truthiness after a branch returns mixed value types
+patterns	case_sequence	Ruby::case,Range#===,Integer#===	Track short-circuiting between a scalar, a range and a final scalar
+tables	hash_default	Hash#initialize,Hash#[],Hash#[]=,Hash#fetch	Check default block insertion versus fetch fallback and existing falsey values
+tables	key_identity	Hash#compare_by_identity,Hash#compare_by_identity?,Hash#[]=,Hash#[]	Distinguish equal but separate strings from identical keys
+tables	mutation_lookup	Hash#rehash,Hash#delete,Hash#[],Hash#key?	Look up and delete a mutable array key after rebuilding the hash index
+tables	merge_trace	Hash#merge,Hash#merge!	Check collision order and updates retained when a merge block raises
+tables	hash_select	Hash#delete_if,Hash#keep_if,Hash#reject!,Hash#select!	Observe filtering order, remaining entries and nil return on no change
+ordering	sort_trace	Enumerable#sort_by,Enumerable#minmax_by,Enumerable#min_by,Enumerable#max_by	Trace key extraction including ties and a failure in the second callback
+ordering	array_axes	Array#flatten,Array#transpose,Array#product,Array#zip	Test nested array depth and unequal row lengths
+ordering	lazy_trace	Enumerable#lazy,Enumerator::Lazy#map,Enumerator::Lazy#select,Enumerator::Lazy#take,Enumerator::Lazy#drop,Enumerator::Lazy#force	Count source reads when a lazy chain stops early
+ordering	predicate_trace	Array#any?,Array#all?,Array#none?,Array#one?	Compare predicate short-circuit order on signed integers
+ordering	range_time	Range#include?,Range#member?,Range#cover?,Range#first,Range#last,Range#exclude_end?	Check membership and endpoints of inclusive and exclusive Time ranges
+numbers	round_places	Integer#round,Integer#ceil,Integer#floor,Integer#truncate	Vary rounding direction and decimal position on signed integers
+numbers	signed_zero	Float#*,Float#/,Float#-@,Float#abs,Array#pack	Inspect exact binary results for negative zero and tiny float arithmetic
+numbers	float_special	Float#*,Float#finite?,Float#infinite?,Float#nan?,Float#<=>,Float#zero?	Classify results of multiplying infinite, NaN, subnormal and maximum floats
+numbers	rational_round	Rational#round,Rational#ceil,Rational#floor,Rational#truncate	Check return type and normalized parts across positive and negative places
+numbers	step_size	Numeric#step,Range#step,Enumerator::ArithmeticSequence#size,Enumerator::ArithmeticSequence#first	Compare cardinality and a bounded prefix for signed and exclusive steps
+strings	match_state	Regexp#=~,String#gsub,String#scan,Ruby::backreference	Inspect captures after failed matches and nested regexp blocks
+strings	match_captures	Regexp#match,MatchData#offset,MatchData#byteoffset,MatchData#values_at	Compare character and byte offsets for multibyte and missing captures
+strings	splice_bytes	String#bytesplice,String#valid_encoding?	Observe mutation through an alias at valid and invalid byte boundaries
+strings	symbol_text	Symbol#start_with?,Symbol#end_with?,Symbol#length,Symbol#name,Symbol#[]	Inspect multibyte symbol names, prefix and suffix matching and slicing
+strings	normalization	String#unicode_normalized?,String#unicode_normalize	Compare normalized bytes and normalization predicates in four Unicode forms
+expressions	interpolation	Ruby::interpolation,Ruby::to_s	Trace conversion order, nil rendering and failure in the first interpolated value.
+expressions	hash_spread	Ruby::double_splat,Ruby::hash_literal	Check duplicate key precedence and evaluation after an invalid hash spread.
+expressions	defined_read	Ruby::defined?	Check absent instance variables, constants and receiver effects in a method query.
+expressions	conditional_loop	Ruby::while,Ruby::until,Ruby::break	Compare pre-test and post-test order, iteration counts and break values.
+expressions	for_scope	Ruby::for,Ruby::block_local,Array#each	Observe outer local binding after for, each, early break and empty input.
+binding_state	yield_route	Ruby::yield,Kernel#block_given?,Proc#call	Compare direct yield and captured block calls with a missing or explicit nil block.
+binding_state	closure_pair	Ruby::closure,Proc#call	Track shared mutable cells within a closure pair and isolation across pairs.
+binding_state	state_scope	Ruby::instance_variable,Module#attr_accessor	Observe inherited accessor state, shared array mutation and replacement on a child.
+binding_state	safe_writer	Ruby::safe_navigation,Ruby::attribute_assignment	Check receiver evaluation and skipped or failing right-hand sides on safe assignment.
+binding_state	visibility	Module#private,Module#protected,Kernel#public_send,Ruby::self	Check private and protected dispatch through self, a subclass and public_send.
+protocols	class_choice	Class#new,Ruby::inheritance	Instantiate a runtime-selected class and observe an overridden reader.
+protocols	coercion_op	Integer#+,Integer#<,Ruby::coerce	Check numeric coercion order, malformed pairs and exceptions.
+protocols	range_stride	Range#include?,Range#cover?,Enumerable#map,Ruby::succ	Compare membership and coverage for custom endpoints advancing in steps of two.
+protocols	custom_key	Hash#[]=,Hash#[],Ruby::hash,Ruby::eql?	Check lookup and retention of the original key across equality and hash collisions.
+protocols	aggregate	Enumerable#reduce,Enumerable#inject	Trace accumulator calls on arrays with optional initial values, empty input and break.
+buffers	concat_trace	Array#concat	Check multi-argument evaluation before mutation, self-aliasing and frozen receivers.
+buffers	encode_choice	String#encode	Compare strict and replacement handling of invalid bytes and unrepresentable characters.
+buffers	match_snapshot	Regexp#match,MatchData#[],MatchData#string,MatchData#offset	Check saved capture, frozen subject and offsets after mutating the original text.
+buffers	duplex_io	StringIO#pos=,StringIO#read,StringIO#write,StringIO#close_write,StringIO#pos,StringIO#closed_write?	Observe shared buffer contents and cursor after positioned reads, writes and write closure.
+buffers	find_window	Ruby::find_pattern,Ruby::guard	Check interior pattern captures and guard effects with multiple candidate windows.
+scalars	float_bits	Float#/,Float#nan?,Float#infinite?,Float#finite?	Classify quotients and compare exact finite bits for signed zeros, subnormals and normal divisors.
+scalars	rng_relation	Random.new,Random::Base#rand,Kernel#dup	Check seeded and copied streams, range containment and rejection of an empty range.
+regressions	block_default	Ruby::block,Ruby::yield	Compare optional block arguments for omitted, nil, false and numeric values.
+regressions	boolean_order	Array#sort,Array#max,Array#minmax	Check ordering of identical and distinct booleans including comparison errors.
+regressions	indexed_rest	Enumerator#with_index,Enumerator#each_with_index,Ruby::splat	Check rest argument shape for boxed indexed walks with and without an offset.
+regressions	search_rest	Range#bsearch,Ruby::splat	Trace boxed binary search probes through a rest parameter and numeric or boolean results.
+regressions	line_limits	IO#readline,IO#pos	Check separator and limit argument positions including nil and final file position.
+review_calls	nullable_exit	Comparable#clamp,Ruby::safe_navigation,Ruby::return,Ruby::ensure	Observe argument evaluation, division failure and early return on optional receivers.
+review_calls	arity_exit	String#<<,Array#<<,Ruby::return,Ruby::ensure	Check argument side effects and control transfers before invalid arity is reported.
+review_calls	radix_conversion	Integer#inspect,String#inspect,Ruby::to_int	Check radix conversion order, invalid bases and rejection on string receivers.
+review_dispatch	queue_sequence	Thread::Queue#pop,Thread::Queue#shift,Array#pop,Array#shift	Contrast queue flags with array counts and inspect residual receiver size.
+review_dispatch	slice_effects	String#slice!	Check mutation and exception order while evaluating start and length on a boxed string.
+review_dispatch	captured_key	Hash#fetch,Ruby::closure,Ruby::block_local	Compare a changed or shadowed captured key, fallback arguments and a nil receiver.
+review_bytes	integer_text	Integer#to_s,Integer#inspect	Check output bytes, encoding label and ASCII state across bases.
+review_bytes	quoted_bytes	Regexp.quote,Regexp.escape	Inspect escaped binary and invalid text, then mutate the escape result to check isolation.
+review_bytes	complemented_bytes	String#tr!,String#tr_s!	Compare complemented and ordinary transliteration with wide replacements and deletion.
+review_bytes	scrub_callback	String#scrub	Check callback count and receiver state after mutation or invalid replacement.
+review_bounds	descending_member	Range#include?,Range#member?,Range#cover?	Compare boxed and direct membership for descending byte ranges and mixed encodings.
+review_bounds	hex_boundary	String#to_f	Compare hexadecimal float rounding at subnormal, tie and overflow boundaries and malformed input.
+review_bounds	clamp_pair	Comparable#clamp,Range#begin,Range#end	Check stored and inline mixed numeric bounds beyond exact float integer precision.
+review_cursors	pending_feed	Enumerator#feed,Enumerator#peek,Enumerator#next	Check pending replies after peek or exhaustion on hash keys, values and pairs.
+review_cursors	nested_stop	Enumerable#chain,Enumerator.product,Kernel#to_enum,Enumerable#take,Hash#[]=	Check that nested walks release the hash insertion guard after early exit or an exception.
+review_cursors	deferred_size	Enumerable#each_with_index,Enumerator#size,Enumerator#next	Observe size after array edits and timing of argument errors during the first pull.
+review_yields	indexed_hash	Hash#each,Hash#each_pair,Enumerator#with_index	Mutate a pending hash value and inspect one, two and rest block arguments.
+review_yields	named_cursor	Kernel#enum_for,Enumerator#with_index,Enumerator#next,Ruby::to_str	Check method-name conversion, mutable name snapshots and independent cursor position.
+review_context	map_slices	Enumerable#map,Enumerable#collect,Enumerable#each_slice	Change the next hash value inside a single-pair slice without other iterator calls.
+review_neighbor	neighbor_map_slices	Enumerable#map,Enumerable#collect,Enumerable#each_slice	Repeat the hash slice mutation beside a separate indexed walk that enables additional helpers.
+review_store	typed_store	Module#attr_accessor,Array#map,Array#+,Array#<<	Append an integer to mapped text after concatenation and assignment through an accessor.
+review_other_store	neighbor_typed_store	Module#attr_accessor,Array#map,Array#+,Array#<<,Array#prepend	Repeat the accessor store after prepending a symbol in an unrelated class.
+review_guards	optional_bigint	Ruby::||,Ruby::&&,Integer#**	Check short-circuit values for nil, zero and nonzero operands with large integer alternatives.
+review_guards	transform_receiver	Hash#transform_keys!,Hash#transform_values!,NameError#name,NameError#receiver	Check missing-method details and block effects on mixed valid and invalid receivers.
+feedback	entry_reply	Enumerable#each_entry,Enumerator::Yielder#yield	Check the value returned to a generator when the entry block supplies a reply.
+hash_guard	transform_override	Hash#transform_keys	Ensure mapping a hash subclass bypasses a user-defined is_a? method.
+postpack	packed_scrub	Array#pack,String#scrub	Compare scrubbed bytes after packing into an existing string buffer.
+postpack	packed_join	Array#pack,Array#join	Check join encoding when a packed buffer follows an ASCII prefix.
+postpack	packed_strip	Array#pack,String#strip	Check stripping bytes from a string extended by a pack directive.
+postpack	packed_match	Array#pack,Regexp#match?	Check regexp matching on a buffer after appending packed bytes.
+postpack	frozen_tags	String#<<	Check frozen versus incompatible encoding errors on tagged string operands.
+flow_more	hash_windows	Enumerable#each_slice,Enumerable#each_cons,Hash#delete,Hash#[]=	Edit a pending pair or insert during a stored hash window and check the guard after traversal.
+flow_more	generator_exit	Enumerable#find,Enumerable#any?,Enumerable#map,Enumerator::Yielder#yield,Ruby::ensure	Trace generator replies and cleanup after a short circuit, block break or normal completion.
+flow_more	indexed_unpack	Enumerable#each_with_index,Enumerator#each,Enumerable#map,Enumerator#next_values	Check argument packing of stored indexed array and hash enumerators across three consumers.
+flow_more	hash_count_item	Enumerable#count	Compare matching pairs, mismatched pairs and scalar needles on a hash.
+transform_effects	safe_bang_keys	Hash#transform_keys!,Ruby::safe_navigation	Check argument side effects and destructive mapping with an optional hash receiver.
+transform_effects	mapping_fetch	Hash#transform_keys,Hash#transform_keys!	Ensure both forms bypass a mapping subclass override of fetch.
+transform_effects	mapping_steps	Hash#transform_keys,Ruby::to_hash,Ruby::to_proc	Trace mapping and block conversion order, fallback calls and conversion failure.
+transform_effects	transform_keywords	Hash#transform_values,Hash#transform_values!,Ruby::keywords	Check argument effects, rejected keywords and unchanged receiver on failure.
+safe_mapping	safe_keys	Hash#transform_keys,Ruby::safe_navigation	Observe skipped mapping arguments on nil and independent output for a present receiver.
+string_keys	packed_key	String#==,String#eql?,String#hash,Hash#key?	Compare packed keys under encoding changes and byte edits using symmetric lookup and hash relations.
+string_keys	mutable_tags	String#<<,String#concat,String#+	Check identity, encoding and receiver contents after compatible or failing concatenations.
+string_keys	ascii_codepoint	String#<<,String#concat,String#valid_encoding?	Append integer codepoints to US-ASCII strings before and after a validity check.
+wide_walk	complex_walk	Integer#upto,Integer#downto,Enumerable#first,Enumerator#next,Enumerator#size	Check timing and details of failed comparisons with complex bounds during iteration or size lookup.

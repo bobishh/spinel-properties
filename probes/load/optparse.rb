@@ -1,0 +1,2 @@
+require "optparse"
+puts :loaded

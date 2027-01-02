@@ -1,0 +1,2 @@
+require "bigdecimal"
+puts :loaded

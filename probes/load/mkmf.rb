@@ -1,0 +1,2 @@
+require "mkmf"
+puts :loaded

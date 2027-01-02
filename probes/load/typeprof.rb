@@ -1,0 +1,2 @@
+require "typeprof"
+puts :loaded

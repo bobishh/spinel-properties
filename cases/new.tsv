@@ -1,0 +1,363 @@
+col_edit	col_insert	Array#insert	Check negative offsets, nil padding and receiver identity.
+col_edit	col_erase	Array#delete_at	Observe removed item and aliases at in-range and invalid indices.
+col_edit	col_splice	Array#[]=	Replace a span with the receiver itself, including overshoot and negative lengths.
+col_edit	col_keep	Array#keep_if	Break during in-place filtering and inspect the retained prefix and untouched tail.
+col_edit	col_map_exit	Array#map!	Observe prefix writes before block failure.
+col_edit	col_uniq_key	Array#uniq!	Deduplicate by signed residue and distinguish no-op from mutation.
+col_edit	col_compact	Array#compact!	Retain false and zero while checking the nil return on unchanged input.
+col_edit	col_flatten	Array#flatten!	Track destructive flattening across depths and no-op levels.
+col_array	col_union	Array#union	Check first appearance order across three overlapping arrays.
+col_array	col_except	Array#difference	Check left duplicates and order with multiple exclusion lists.
+col_array	col_intersection	Array#intersection,Array#intersect?	Compare existence of pairwise overlap with ordered three-way intersection.
+col_array	col_assoc	Array#assoc,Array#rassoc	Select first matching row across ragged rows.
+col_array	col_fetch	Array#fetch_values	Record missing indices and fallback order including repeats.
+col_array	col_zip	Array#zip	Check row padding, break result and receiver preservation with two peers.
+col_array	col_rindex	Array#rindex	Observe reverse predicate visit order up to the first hit.
+col_array	col_index_int	Array#at	Check to_int invocation and invalid conversion results at array bounds.
+col_hash	col_shift	Hash#shift,Hash#default	Read insertion order through exhaustion and observe empty default.
+col_hash	col_lookup	Hash#values_at	Observe default proc cache effects across duplicate missing keys.
+col_hash	col_compact_hash	Hash#compact!,Hash#compact	Check copy, alias and no-change results with false and nil values.
+col_hash	col_hash_pair	Hash#assoc,Hash#rassoc,Hash#key	Find first value match across repeated values and absent keys.
+col_hash	col_hash_flat	Hash#flatten	Flatten nested hash values at zero, partial and unlimited depth.
+col_hash	col_hash_order	Hash#<,Hash#<=,Hash#>,Hash#>=	Compare subset relations with key-value collisions.
+col_hash	col_hash_copy	Hash#replace,Hash#default	Check default propagation and independence after replacement.
+col_hash	col_hash_drop	Hash#delete	Observe missing-key fallback and removal of a stored nil value.
+col_enum	col_tally	Enumerable#tally	Observe partial tally updates on invalid counters and accumulator identity.
+col_enum	col_partition	Enumerable#partition	Check stable split order and early break.
+col_enum	col_grep	Enumerable#grep,Enumerable#grep_v	Check range pattern filtering and selective block evaluation.
+col_enum	col_memo	Enumerator#each_with_object	Check memo alias and partial state after break.
+col_enum	col_sum	Enumerable#sum	Check initial value and transformed addends on empty and nonempty enumerators.
+col_enum	col_inject	Enumerable#inject	Check accumulator sequence without initial value and empty reduction.
+col_enum	col_to_hash	Enumerable#to_h	Record block order up to an invalid pair and collisions.
+col_enum	col_limit	Enumerable#take,Enumerable#drop	Check negative, zero and excessive count on stored enumerators.
+col_group	col_chunks	Enumerable#chunk_while	Split at pairwise gaps and trace adjacent comparisons.
+col_group	col_after	Enumerable#slice_after	Slice after a predicate including the final unmatched run.
+col_group	col_chunk_key	Enumerable#chunk	Check nil separators and isolated elements using reserved chunk keys.
+col_group	col_cycle	Array#cycle	Observe short circuit across cycle boundaries with finite repetitions.
+col_group	col_choose	Array#combination	Check sequence and count for sizes beyond input and duplicate positions.
+col_group	col_permute	Array#permutation	Compare requested length with order and duplicate preservation.
+col_group	col_multi	Array#repeated_combination	Check repetition and nondecreasing indices including zero length.
+col_group	col_power	Array#repeated_permutation	Check Cartesian powers of empty and nonempty collections.
+col_lazy	col_lflat	Enumerator::Lazy#flat_map,Enumerator::Lazy#take	Trace demand across empty expansions and partly consumed inner arrays.
+col_lazy	col_luniq	Enumerator::Lazy#uniq	Check keyed uniqueness across repeated force on the same pipeline.
+col_lazy	col_lzip	Enumerator::Lazy#zip	Check delayed reads and padding after changing the zipped peer.
+col_lazy	col_ltake	Enumerator::Lazy#take_while	Trace predicate stopping at the first failed item.
+col_lazy	col_ldrop	Enumerator::Lazy#drop_while	Ensure predicate stops running once the first item is retained.
+col_lazy	col_lfilter	Enumerator::Lazy#filter_map	Check false and nil suppression under bounded demand.
+col_lazy	col_lindex	Enumerator::Lazy#with_index	Check deferred indexing and offset after mutating the source.
+col_lazy	col_lgrep	Enumerator::Lazy#grep_v	Check inverse range filtering with a delayed transformation block.
+col_set	col_set_add	Set#add?	Check change-only return and a repeated insertion.
+col_set	col_set_del	Set#delete?	Check change-only return and repeated removal.
+col_set	col_set_merge	Set#merge	Check merging duplicates from arrays and receiver identity.
+col_set	col_set_sub	Set#subtract	Check repeated removals and alias visibility.
+col_set	col_set_map	Set#map!	Check collision collapse after in-place projection.
+col_set	col_set_select	Set#select!	Check no-op return and retention by residue.
+col_set	col_set_cmp	Set#<=>	Check partial order including incomparable sets.
+col_set	col_set_flat	Set#flatten!	Check nested flattening and idempotent no-change result.
+col_range	col_overlap	Range#overlap?	Check symmetry, empty ranges and touching exclusive bounds.
+col_range	col_range_cover	Range#cover?	Cover a second range with independently exclusive endpoints.
+col_range	col_reverse	Range#reverse_each	Check descending traversal with an early break.
+col_range	col_stride	Range#%	Check arithmetic sequence size and elements with signed strides.
+col_range	col_extremes	Range#min,Range#max	Check bounded extrema counts, negative requests and empty ranges.
+col_range	col_range_count	Range#count	Count with a predicate while observing visitation.
+col_range	col_range_set	Range#to_set	Check projection collisions in block conversion to a set.
+col_range	col_range_eq	Range#==,Range#eql?	Compare integer endpoints with numerically equal float endpoints.
+lang_params	post_boundary	Ruby::def,Ruby::splat	Assign optional and post parameters around a positional rest
+lang_params	nested_formal	Ruby::def,Ruby::destructuring	Unpack nested formal parameters and default a missing sibling
+lang_params	keyword_order	Ruby::keywords,Ruby::double_splat	Merge duplicate keys and observe source evaluation order
+lang_params	reject_keywords	Ruby::keywords,Ruby::double_splat	Reject keywords via **nil while permitting an ordinary positional hash
+lang_params	dependent_defaults	Ruby::def,Ruby::keywords	Trace dependent positional and keyword defaults when selectively supplied
+lang_params	keyword_cast	Ruby::double_splat,Ruby::to_hash	Observe conversion before call and the failure path for invalid return
+lang_closures	lambda_return	Proc#call,Ruby::return,Ruby::ensure	Compare lambda return with a proc returning from its enclosing method
+lang_closures	escaped_return	Proc#call,LocalJumpError#reason,LocalJumpError#exit_value	Observe a returned proc with a now invalid nonlocal exit
+lang_closures	curry_split	Proc#curry,Proc#call	Partition positional arguments across stages and reuse a partial call
+lang_closures	proc_chain	Proc#>>,Proc#<<,Proc#call	Observe composition order and block forwarding
+lang_closures	proc_signature	Proc#parameters,Proc#arity,Proc#lambda?	Compare required and optional proc metadata with actual bindings
+lang_closures	symbol_proc	Symbol#to_proc,Proc#call	Forward positional rest and a block through a symbol proc
+lang_methods	unbound_apply	Method#unbind,UnboundMethod#bind_call,UnboundMethod#bind	Rebind a method to a subclass instance or unrelated receiver
+lang_methods	method_origin	Method#name,Method#original_name,Method#owner	Inspect aliased methods selected by name and call the resulting method
+lang_methods	method_parent	Method#super_method,Method#receiver	Trace the implementation chain while preserving receiver identity
+lang_methods	method_signature	Method#arity,Method#parameters	Compare method signature to defaulted and rest arguments
+lang_methods	method_block	Method#to_proc,Array#map	Pass a bound method as a block then mutate the receiver
+lang_methods	public_lookup	Kernel#public_method,Kernel#method	Contrast public and private lookup before a call
+lang_modules	prepend_layers	Module#prepend,Ruby::super	Trace super through two prepended modules with a block
+lang_modules	include_diamond	Module#include,Module#ancestors	Resolve a shared ancestor once in a diamond
+lang_modules	extended_class	Kernel#extend,Class#superclass	Observe inherited class methods using separate class instance variables
+lang_modules	lexical_constant	Module#const_get,Ruby::constant	Compare lexical constants against inherited and explicit lookup
+lang_modules	const_local	Module#const_defined?,Module#const_get	Probe the inherit flag and missing constant lookup
+lang_modules	module_copy	Module#module_function,Module#private_instance_methods	Compare the copied singleton function to a redefined instance method
+lang_forward	leading_forward	Ruby::forwarding,Ruby::yield	Forward the remaining arguments after consuming a positional prefix
+lang_forward	anonymous_args	Ruby::splat,Ruby::double_splat,Ruby::block_argument	Pass anonymous rest, keyword rest and block after replacing the head
+lang_forward	super_reassign	Ruby::super,Ruby::keywords	Forward reassigned positional and keyword parameters with implicit super
+lang_forward	super_block_mask	Ruby::super,Kernel#block_given?	Compare implicit forwarding, explicit replacement and suppression of a block
+lang_forward	missing_dispatch	Ruby::method_missing,Kernel#respond_to?	Forward virtual calls with keywords and block to method_missing
+lang_forward	send_arity	Kernel#public_send,Kernel#send,NoMethodError#args	Compare missing and private dispatch with evaluated arguments
+lang_control	rescue_identity	Exception#cause,Kernel#raise	Observe cause identity across a replacement exception or explicit nil
+lang_control	rescue_context	Ruby::rescue,Ruby::$!	Restore the enclosing exception after a nested rescue
+lang_control	rescue_target	Ruby::rescue,Ruby::ensure	Observe the rescue variable on success and after a handled exception
+lang_control	yield_escape	Ruby::break,Ruby::yield,Ruby::ensure	Break from a yielded block through nested ensure clauses
+lang_control	uncaught_payload	Kernel#catch,Kernel#throw,UncaughtThrowError#tag,UncaughtThrowError#value	Inspect uncaught payload and compare a matched catch
+lang_control	defined_yield	Ruby::defined?,Kernel#block_given?,Ruby::yield	Test block availability through indirect block forwarding
+lang_match	pattern_alias	Ruby::in,Ruby::as_pattern	Capture a nested array with an as-pattern and verify object identity
+lang_match	pattern_or	Ruby::in,Ruby::alternative_pattern	Select between tagged alternatives under an outer binding
+lang_match	pattern_error	Ruby::rightward_assignment,NoMatchingPatternKeyError#key,NoMatchingPatternKeyError#matchee	Observe the missing key and actual failing hash
+lang_match	pattern_protocol_bad	Ruby::deconstruct,Ruby::deconstruct_keys	Check TypeError on non-array and non-hash protocol results
+lang_match	pattern_guard_leak	Ruby::in,Ruby::guard	Inspect the captured variable after a pattern guard rejects
+lang_match	pattern_class	Ruby::in,Ruby::deconstruct	Check class qualification before positional decomposition
+lang_ivars	ivar_presence	Kernel#instance_variable_defined?,Kernel#instance_variable_get,Kernel#instance_variable_set	Distinguish an absent instance variable from nil or false
+lang_ivars	ivar_remove	Kernel#remove_instance_variable,Kernel#instance_variables	Observe value and membership before and after removing an ivar twice
+lang_ivars	frozen_ivar	Kernel#freeze,Kernel#instance_variable_set,FrozenError#receiver	Observe a frozen write and verify the error receiver
+lang_ivars	allocate_init	Class#allocate,Class#new	Compare initialization with a raw allocated object
+lang_ivars	copy_hooks	Kernel#dup,Kernel#clone,Kernel#initialize_copy	Observe copy hooks and independence of a duplicated nested array
+lang_ivars	object_compare	BasicObject#equal?,Kernel#itself,Kernel#===	Separate overridden equality from object identity and case comparison
+lang_scope	block_locals	Ruby::block_local,Ruby::closure	Keep explicit block locals independent across escaping closures
+lang_scope	argument_capture	Ruby::closure,Ruby::def	Mutate a captured parameter independently in two activations
+lang_scope	implicit_it	Ruby::it,Ruby::block	Compare implicit it with a named outer local and nested block
+lang_scope	numbered_params	Ruby::numbered_parameters,Proc#arity	Infer block arity from the highest numbered parameter and destructure
+lang_scope	lexical_self	BasicObject#instance_exec,Ruby::self	Rebind self while preserving a closed-over local
+lang_scope	class_variable	Module#class_variable_get,Module#class_variable_set	Observe shared class-variable writes from a descendant
+txt_mutation	edit_insert	String#insert	Insertion at positive and negative character boundaries and outside either end
+txt_mutation	edit_prefix	String#delete_prefix!,String#delete_suffix!	Chain destructive deletions while observing nil and identity
+txt_mutation	edit_ending	String#chomp!,String#chop!	Remove record separators and follow with a codepoint chop
+txt_mutation	edit_capture	String#[]=,Regexp.last_match	Assign to optional or missing capture and inspect match state on failure
+txt_mutation	edit_succ	String#succ!,String#next!	Carry through mixed alphanumeric runs with punctuation and NUL
+txt_mutation	edit_charset	String#delete!,String#squeeze!	Intersect multiple character sets then squeeze only accepted characters
+txt_mutation	edit_reverse	String#reverse!,String#reverse	Reverse twice on text and binary receivers preserving encoding and identity
+txt_unicode	cluster_walk	String#each_grapheme_cluster,String#grapheme_clusters	Compare block walk with collected clusters across combining and joined emoji
+txt_unicode	codepoint_walk	String#each_codepoint,String#codepoints	Track prefix observed before an invalid sequence
+txt_unicode	fold_compare	String#casecmp,String#casecmp?	Compare Unicode case folding with ASCII order and binary compatibility
+txt_unicode	case_options	String#upcase!,String#downcase!,String#swapcase!,String#capitalize!	Observe changes and nil under locale and fold options
+txt_unicode	normal_form	String#unicode_normalized?,String#unicode_normalize!	Inspect normalization predicate before and after in-place normalization
+txt_unicode	line_chunks	String#each_line,String#lines	Observe paragraph mode and chomp across CRLF and empty records
+txt_unicode	dump_restore	String#dump,String#undump	Escape and restore Unicode, NUL, invalid bytes and interpolation markers
+txt_symbol	symbol_identity	Symbol#name,Symbol#to_s,Symbol#id2name,Symbol#encoding	Observe canonical name, mutable copies and encoding
+txt_symbol	symbol_order	Symbol#<=>,Symbol#casecmp,Symbol#casecmp?	Compare non-ASCII symbols in both directions
+txt_symbol	symbol_case	Symbol#upcase,Symbol#downcase,Symbol#capitalize,Symbol#swapcase	Transform symbol names using optional casing flags
+txt_symbol	symbol_carry	Symbol#next,Symbol#succ	Advance through digit runs and inspect interned successor
+txt_symbol	symbol_match	Symbol#match,Symbol#match?,Symbol#=~,Regexp.last_match	Check capture updates and non-updating predicate with signed offsets
+txt_symbol	symbol_slice	Symbol#[],Symbol#slice	Slice by signed index, range and capture
+txt_symbol	txt_symbol_proc	Symbol#to_proc,Proc#lambda?,Proc#arity,Proc#call	Inspect proc shape and forward receiver plus arguments or omit receiver
+txt_encoding	encoding_pair	Encoding.compatible?	Compare encoding selection in both orders with empty and invalid operands
+txt_encoding	encoding_alias	Encoding.find,Encoding#names,Encoding#ascii_compatible?,Encoding#dummy?	Resolve aliases and invalid names and check canonical roundtrip
+txt_encoding	encoding_copy	String#encode,String#encode!	Observe replacement conversion, receiver identity and error state
+txt_encoding	encoding_retag	String#force_encoding,String#ascii_only?	Retag invalid bytes twice with a cached validity observation
+txt_encoding	encoding_new	String.new,String#<<	Create a mutable string from a frozen source with an explicit encoding
+txt_encoding	encoding_bytes	String#b,String#byteslice	String copy isolation and encoding when a slice cuts a character
+txt_encoding	encoding_ord	String#ord,Integer#chr	Read first codepoint under each encoding and reconstruct its bytes
+txt_captures	capture_names	MatchData#named_captures,MatchData#names,MatchData#[]	Resolve duplicate capture names with unmatched alternatives
+txt_captures	capture_span	MatchData#bytebegin,MatchData#byteend,MatchData#byteoffset,MatchData#offset	Compare named byte and character spans with multibyte prefixes
+txt_captures	capture_length	MatchData#match,MatchData#match_length	Select unmatched, zero-width and out-of-range captures
+txt_captures	capture_project	MatchData#deconstruct,MatchData#deconstruct_keys	Project subsets including missing and optional named groups
+match_range	capture_slice	MatchData#[],MatchData#values_at	Combine negative range slices and out-of-range group selection
+txt_captures	capture_equal	MatchData#==,MatchData#eql?,MatchData#hash	Compare match identity relations across offset changes and copied input
+txt_captures	capture_source	MatchData#string,MatchData#regexp,MatchData#pre_match,MatchData#post_match	Re-read stored match after source mutation and a second regexp
+txt_regexp	regexp_union	Regexp.union,Regexp#match	Combine literal metacharacters with a case-insensitive alternative
+txt_regexp	regexp_flags	Regexp.new,Regexp#casefold?,Regexp#options,Regexp#fixed_encoding?,Regexp#source	Inspect option propagation and non-ASCII source encoding
+txt_regexp	regexp_compare	Regexp#==,Regexp#eql?,Regexp#hash	Compare compiled expressions and Hash key lookup by source and options
+txt_regexp	regexp_predicate	Regexp#match?,Regexp#===,Regexp.last_match	Observe previous capture preservation then case equality refresh
+txt_regexp	regexp_window	String#byteindex,String#byterindex,Regexp.last_match	Byte offsets into multibyte text on hits, misses and boundary errors
+txt_regexp	regexp_scan	String#scan,Regexp.last_match	Record zero-width captures during block iteration and final state
+txt_regexp	regexp_replace	String#gsub!,String#sub!,Regexp.last_match	Observe per-match block state and replacement identity on a miss
+txt_binary	unpack_offset	String#unpack1,String#unpack	Compare offset reads on truncated signed and unsigned integer fields
+txt_binary	unpack_yield	String#unpack	Collect values yielded to a block and observe return on partial tail
+txt_binary	pack_cursor	Array#pack	Seek relative and absolute positions over prefilled buffer and retain failures
+txt_binary	pack_bits	Array#pack,String#unpack1	Observe partial-bit and nibble fields in both bit orders
+txt_binary	pack_integer	Array#pack,String#unpack	Truncate signed boundaries and decode under explicit endianness
+txt_binary	pack_ber	Array#pack,String#unpack	Encode BER boundaries and decode an incomplete final number
+txt_binary	unpack_utf	String#unpack,String#unpack1	Decode malformed UTF-8 after a valid prefix and compare single result
+txt_format	format_width	Kernel#sprintf,String#%	Resolve dynamic width and precision with negative parameters
+txt_format	format_named	Kernel#format,String#%	Expand named placeholders and surface missing key details
+txt_format	format_order	Kernel#sprintf	Reuse numbered arguments and reject mixed indexing
+txt_format	format_special	Kernel#sprintf	Render signed zero, infinities and NaN with sign and padding
+txt_format	format_character	Kernel#sprintf	Compare character conversion of integer and string arguments
+txt_format	format_radix	Kernel#sprintf	Treat negatives with alternate prefixes, precision and sign extension
+txt_format	format_string	String#%	Truncate multibyte, NUL and binary strings by field precision
+txt_scanner	scan_look	StringScanner#check,StringScanner#match?,StringScanner#scan	Compare lookahead and consumed match spans
+txt_scanner	scan_search	StringScanner#exist?,StringScanner#check_until,StringScanner#skip_until	Observe search lengths and untouched cursor before skipping
+txt_scanner	scan_undo	StringScanner#unscan,StringScanner#scan_until	Undo a successful scan or reject a stale match and a second undo
+txt_scanner	scan_bytes	StringScanner#peek,StringScanner#peek_byte,StringScanner#get_byte,StringScanner#getch	Compare byte and character reads with multibyte cursor
+txt_scanner	scan_reset	StringScanner#terminate,StringScanner#reset,StringScanner#concat,StringScanner#eos?	Append at end and rewind to review match state
+txt_scanner	scan_groups	StringScanner#captures,StringScanner#values_at,StringScanner#named_captures,StringScanner#[]	Inspect optional captures and missing group after a scan
+txt_scanner	scan_full	StringScanner#scan_full,StringScanner#search_full	Exercise advance and return-string controls on anchored and unanchored searches
+whole	int_magnitude	Integer#abs,Integer#abs2	Symmetry and squared magnitude across word boundaries
+whole	int_parity	Integer#even?,Integer#odd?	Parity of a negative integer and its successor
+whole	int_length	Integer#bit_length,Integer#~	Two's complement width at powers of two
+whole	int_order	Integer#pred,Integer#succ	Neighbors on either side of a machine word
+whole	int_masks	Integer#allbits?,Integer#anybits?,Integer#nobits?	Signed masks and the empty mask
+whole	int_digits	Integer#digits	Reversed radix expansion with invalid base and negative inputs
+whole	int_gcd	Integer#gcdlcm,Integer#gcd,Integer#lcm	Common factors across signs and zero
+whole	int_root	Integer.sqrt	Exact floor square root of a big integer or domain failure
+whole	int_repr	Integer#to_s,Kernel#Integer	Base conversion agreement and invalid radix
+whole	int_shift	Integer#<<,Integer#>>	Signed shift and round-trip truncation
+whole	int_field	Integer#[]	Single bits and two-argument extraction with negative offset
+whole	int_flags	Integer#&,Integer#^,Integer#|	Boolean identities around the sign bit
+integer_div	int_pow	Integer#pow	Modular powers with negative moduli and invalid exponent
+integer_div	int_quo	Integer#quo	Exact division and zero divisor
+integer_div	int_divmod	Integer#divmod,Integer#remainder	Floor division versus remainder on mixed signs
+integer_div	int_fdiv	Integer#fdiv	Floating division of large integers including signed infinity
+integer_div	int_precision	Integer#round,Integer#floor,Integer#ceil,Integer#truncate	Negative precision at integer boundaries
+integer_div	int_huge_cmp	Integer#<=>,Float#to_i	Compare an Integer to its rounded Float neighbor
+integer_div	int_exponent	Integer#**	Negative exponents and small signed powers
+integer_div	int_between	Integer#between?,Integer#clamp	Reversed bounds and inclusivity
+integer_div	int_rationalize	Integer#rationalize,Integer#to_r	Rationalization with a signed tolerance
+floating	float_adjacent	Float#next_float,Float#prev_float	Adjacent values and signed zero
+floating	float_props	Float#finite?,Float#infinite?,Float#nan?	IEEE classification after dividing by signed zero
+floating	float_sign	Float#negative?,Float#positive?,Float#zero?	Classify negative and subnormal numbers
+floating	float_divmod	Float#divmod,Float#remainder	Distinguish modulo sign from truncated remainder
+floating	float_exact	Float#to_r	Exact fraction of a floating point value
+floating	float_approx	Float#rationalize	Simplest rational in a nonempty tolerance interval
+floating	float_parts	Float#numerator,Float#denominator	Exact positive denominator even at subnormal scale
+floating	float_format	Float#to_s,Kernel#Float	Decimal spelling and reparse by bit pattern
+floating	float_coercion	Float#coerce	Coerce an integer and compare operand order
+floating	float_power	Float#**	Fractional powers of negative bases and zero
+floating	float_rounding	Float#round	Half down and half even at signed decimal ties
+floating	float_truncate	Float#truncate,Float#ceil,Float#floor	Directional rounding at negative places
+fractions	rat_norm	Rational#numerator,Rational#denominator	Sign normalization and common factors
+fractions	rat_recip	Rational#**	Signed reciprocal powers including zero
+fractions	rat_parts	Rational#divmod,Rational#remainder	Quotient with a fractional divisor
+fractions	rat_rnd	Rational#round	Decimal tie rules with an exact denominator
+fractions	rat_trunc	Rational#floor,Rational#ceil,Rational#truncate	Exact bounds at negative precision
+fractions	rat_approx	Rational#rationalize	Rational approximation under absolute tolerance
+fractions	rat_coerce	Rational#coerce	Right operand type after integer and float conversion
+fractions	rat_cmp	Rational#<=>,Rational#eql?	Cross-type equality and ordering versus a Float
+fractions	rat_ops	Rational#+,Rational#-,Rational#*,Rational#/	Reduction after four rational arithmetic operations
+fractions	rat_string	Rational#to_s,Kernel#Rational	Parse a signed exact fraction and retain its type
+imaginary	cx_conj	Complex#conjugate,Complex#abs2	Multiply by a conjugate and compare magnitude squared
+imaginary	cx_coords	Complex#rect,Complex#polar	Cartesian to polar with sign-sensitive phase
+imaginary	cx_power	Complex#**	Reciprocal and repeated squaring
+imaginary	cx_quo	Complex#quo,Complex#fdiv	Exact and floating complex quotients
+imaginary	cx_reduction	Complex#numerator,Complex#denominator	Common denominator of components
+imaginary	cx_real	Complex#to_f,Complex#to_i,Complex#to_r	Refuse to discard a nonzero imaginary part
+imaginary	cx_coerce	Complex#coerce	Promote integer operands in the original order
+imaginary	cx_equal	Complex#==,Complex#eql?	Value equality and strict type identity
+imaginary	cx_text	Complex#to_s,Kernel#Complex	Round trip negative real and imaginary parts
+imaginary	cx_ops	Complex#+,Complex#-,Complex#*	Combine integer real and imaginary components
+math_exact	math_scale	Math.frexp,Math.ldexp	Mantissa at subnormal and normal exponent boundaries
+math_exact	math_root	Math.sqrt	Signed zero and negative domain
+math_exact	math_cube	Math.cbrt	Negative inputs and tiny magnitudes
+math_exact	math_polar	Math.atan2	Quadrants with positive and negative zero
+math_exact	math_diag	Math.hypot	Large magnitudes without overflowing the intermediate square
+math_exact	math_exp	Math.exp	Underflow to zero and positive infinity
+math_exact	math_binary	Math.log2	Powers of two and nonpositive input
+math_exact	math_base	Math.log	Negative argument and invalid base
+math_exact	math_decimal	Math.log10	Zero and negative domain, powers of ten
+math_functions	math_sin	Math.sin,Math.cos	Trig values on signed inputs, tiny angles and large reductions
+math_functions	math_inv	Math.asin,Math.acos	Check both ends of the unit interval
+math_functions	math_tanh	Math.tanh,Math.atanh	Saturation and domain boundaries
+math_functions	math_hyper	Math.cosh,Math.sinh	Overflow signs of hyperbolic functions
+math_functions	math_ihyp	Math.asinh,Math.acosh	Domain near one and large inputs
+math_functions	math_error	Math.erf,Math.erfc	Complementary tails and signed zero
+math_functions	math_gamma	Math.gamma	Reflection and poles at nonpositive integers
+math_functions	math_lgamma	Math.lgamma	Log magnitude and sign across negative half integers
+math_functions	math_tan	Math.tan,Math.atan	Small values and large periodic arguments
+clock_parts	clock_calendar	Time#year,Time#mon,Time#mday,Time#wday,Time#yday	Calendar fields across negative epochs and leap years
+clock_parts	clock_time	Time#hour,Time#min,Time#sec,Time#usec,Time#nsec	Broken-down UTC time and fractions
+clock_parts	clock_days	Time#monday?,Time#tuesday?,Time#wednesday?,Time#thursday?,Time#friday?,Time#saturday?,Time#sunday?	Weekday predicate partition
+clock_parts	clock_fraction	Time#to_r,Time#subsec,Time#to_i	Exact epoch and fractional rational
+clock_parts	clock_round	Time#round,Time#floor,Time#ceil	Rounding across second boundaries and negative precision
+clock_parts	clock_to_a	Time#to_a,Time.utc	Rebuild from reversed calendar components
+clock_parts	clock_zone	Time#getlocal,Time#zone,Time#dst?,Time#gmt?,Time#gmtoff	Fixed zone without mutating original
+clock_parts	clock_offset	Time#localtime,Time#gmtime,Time#getutc	Mutable zone conversion and UTC copy
+clock_parts	clock_delta	Time#+,Time#-,Time#<=>	Signed fractional second displacement
+clock_parts	clock_text	Time#strftime	Calendar week ISO year epoch and nanosecond formatting
+clock_parts	clock_at	Time.at	Unit scaling and fractional rollover
+civil_date	civil_valid	Date.valid_date?,Date.valid_civil?,Date.leap?	Month edges and Gregorian reform gap
+civil_date	civil_ordinal	Date.ordinal,Date#yday,Date#year,Date#month,Date#day	Positive and negative ordinal day
+civil_date	civil_commercial	Date.commercial,Date#cwday,Date#cwyear,Date#cweek	Invert ISO week tuples
+civil_date	civil_julian	Date.new,Date.jd,Date#jd,Date#gregorian?,Date#julian?	Rebuild from Julian day
+civil_date	civil_step	Date#next_day,Date#prev_day,Date#-,Date#+	Date distance and signed day step
+civil_date	civil_shift	Date#>>,Date#<<,Date#next_month,Date#prev_month	Month-end clamp and signed shifts
+civil_date	civil_year	Date#next_year,Date#prev_year	Leap day anniversary
+civil_date	civil_iso	Date#iso8601,Date.iso8601,Date#strftime	ISO round trip and ordinal date
+civil_date	civil_zone	DateTime.new,DateTime#new_offset,DateTime#offset,DateTime#to_date	Midnight crossing under fixed offsets
+memory_read	mem_take	StringIO#read,StringIO#pos,StringIO#eof?	Counted reads across EOF including negative lengths
+memory_read	mem_buffer	StringIO#readpartial	Output buffer identity and contents after partial read
+memory_read	mem_seek	StringIO#seek,StringIO#tell,StringIO#getbyte	Relative seeks beyond bounds
+memory_read	mem_char	StringIO#getc,StringIO#getbyte,StringIO#readchar	Interleave byte and character reads
+memory_read	mem_unbyte	StringIO#ungetbyte,StringIO#getbyte	String pushback at start and interior
+memory_read	mem_unchar	StringIO#ungetc,StringIO#getc,StringIO#rewind	Character pushback then rewind
+memory_read	mem_lines	StringIO#gets,StringIO#lineno,StringIO#readlines	Limited gets and chomp remaining lines
+memory_read	mem_each	StringIO#each_line,StringIO#each_char,StringIO#each_byte	Enumerators with paragraph separators and rewinds
+memory_read	mem_read_end	StringIO#readbyte,StringIO#readline,StringIO#eof?	Raising reads at EOF
+memory_write	mem_overwrite	StringIO#pos=,StringIO#write,StringIO#size	Overwrite bytes and extend through holes
+memory_write	mem_truncate	StringIO#truncate,StringIO#length	Shrink and zero-fill in place
+memory_write	mem_bytes	StringIO#putc,StringIO#<<	Append a byte and chain strings
+memory_write	mem_print	StringIO#print,StringIO#puts,StringIO#printf	Formatting and nested line termination
+memory_write	mem_replace	StringIO#string=,StringIO#lineno=,StringIO#string	Replace backing string resets cursor and line count
+memory_write	mem_close	StringIO#close_read,StringIO#closed_read?,StringIO#closed_write?,StringIO#close_write	Close read and write ends independently
+memory_write	mem_clone	StringIO#dup,StringIO#pos	Shared cursor under duplicate
+memory_write	mem_append	StringIO.new,StringIO#syswrite,StringIO#flush	Append mode ignores seek on write
+path_strings	path_leaf	File.basename,File.extname	Hidden files and multi-dot suffix stripping
+path_strings	path_parent	File.dirname,File.split	Multi-level directory reduction including negative depths
+path_strings	path_join	File.join	Nested path components and duplicate separators
+path_strings	path_expand	File.expand_path	Resolve dot components relative to fixed base
+path_strings	path_absolute	File.absolute_path,File.absolute_path?	Normalize relative components without touching disk
+path_strings	path_glob	File.fnmatch,File.fnmatch?	Glob paths with escaping and dotfile flags
+path_strings	path_escape	File.fnmatch?	Alternation and case folding flags
+json_value	json_text	JSON.generate,JSON.parse	Escaped string keys and mixed scalars
+json_value	json_arrays	JSON.dump,JSON.parse	Encode nested arrays of primitives
+json_value	json_symbols	JSON.parse,JSON.generate	Recursive symbolization of object keys
+json_value	json_frozen	JSON.parse,JSON.generate	Frozen parse option applies recursively
+json_value	json_ascii	JSON.generate	Escape non-ASCII codepoints and control bytes
+json_value	json_nesting	JSON.parse,JSON.generate	Nesting depth limits including zero
+json_value	json_invalid	JSON.parse	Trailing tokens unpaired delimiters invalid numbers and valid atoms
+json_value	json_pretty	JSON.pretty_generate	Mixed object and array indentation
+struct_fields	rec_members	Struct#members,Struct#size,Struct#length	Field order and length on instance and class
+struct_fields	rec_index	Struct#[],Struct#[]=	Negative index assignment and return value
+struct_fields	rec_key	Struct#[],Struct#[]=,Struct#dig	Symbol and string access and invalid field
+struct_fields	rec_values	Struct#values_at,Struct#values	Mixed negative and positive offsets
+struct_fields	rec_pairs	Struct#each_pair,Struct#each	Enumerator yields and arity
+struct_fields	rec_conversion	Struct#to_h,Struct#to_a	Block remaps field names
+struct_fields	rec_match	Struct#deconstruct,Struct#deconstruct_keys	Pattern matching projection for absent fields
+struct_fields	rec_equal	Struct#==,Struct#eql?,Struct#hash	Equality versus same numeric value of a different type
+struct_fields	rec_copy	Struct#initialize_copy,Struct#to_a	Copy independence under reassignment
+data_objects	data_options	Data#initialize,Data#members,Kernel#frozen?	Named argument order and frozen state
+data_objects	data_with	Data#with,Data#to_h	Functional update preserves source
+data_objects	data_empty	Data#with	No-argument update and identity
+data_objects	data_project	Data#deconstruct,Data#deconstruct_keys	Reordered and unknown pattern keys
+data_objects	data_missing	Data#initialize	Keyword arity and unknown names
+data_objects	data_compare	Data#==,Data#eql?,Data#hash	Cross-type value equality
+exceptions	err_copy	Exception#exception,Exception#message	Same object or replacement exception
+exceptions	err_trace	Exception#set_backtrace,Exception#backtrace	Set and clear explicit backtrace
+exceptions	err_equal	Exception#==,Exception#to_s	Compare class message and backtrace
+exceptions	err_key	KeyError#key,KeyError#receiver	Hash fetch error metadata
+exceptions	err_method	NoMethodError#args,NoMethodError#private_call?,NameError#name,NameError#receiver	Missing method receiver arguments and visibility
+exceptions	err_cause	Exception#cause	Implicit chained exception identity
+exceptions	err_stop	StopIteration#result,Enumerator#next	Exhaustion result on repeated next
+fiber_ops	fib_pause	Fiber.new,Fiber#resume,Fiber.yield,Fiber#alive?	Value transfer across both resume boundaries
+fiber_ops	fib_many	Fiber.yield,Fiber#resume	Multiple yielded values and resume arguments
+fiber_ops	fib_over	Fiber#resume	Resume a finished fiber
+fiber_ops	fib_failure	Fiber#raise,Fiber#alive?	Rescue injected error at suspended yield
+fiber_ops	fib_current	Fiber.current,Fiber#blocking?	Current fiber identity and blocking flag
+queue_ops	fifo_push	Thread::Queue#push,Thread::Queue#enq,Thread::Queue#<<,Thread::Queue#size,Thread::Queue#length	Push aliases and return identity
+queue_ops	fifo_shift	Thread::Queue#pop,Thread::Queue#deq,Thread::Queue#shift,Thread::Queue#empty?	FIFO order across nonblocking aliases
+queue_ops	fifo_reset	Thread::Queue#clear,Thread::Queue#num_waiting	Empty clear preserves queue identity
+queue_ops	fifo_empty	Thread::Queue#pop	Empty nonblocking pop
+queue_ops	fifo_end	Thread::Queue#close,Thread::Queue#closed?,Thread::Queue#pop	Closing a nonempty queue twice
+queue_ops	fifo_reject	Thread::Queue#close,Thread::Queue#push	Push after close
+seeded	rng_equality	Random#==,Random#rand,Random#seed	Seed equality after advancing one or both streams
+seeded	rng_clone	Random#bytes,Random#rand	Copy retains stream position
+seeded	rng_integer	Random#rand	Inclusive and exclusive bounds and reversed ranges
+seeded	rng_limit	Random#rand	Integer zero negative and positive limits
+seeded	rng_string	Random#bytes	Raw random byte length and encoding
+seeded	rng_float	Random#rand	Bounded float with signed endpoints
+seeded	rng_array	Array#shuffle,Array#sample	Deterministic sampling using a supplied generator
+wide_complex	wide_keys	Complex#==,Complex#eql?,Complex#<=>,Array#uniq,Hash#[]	Compare adjacent integer receivers across precision boundaries and read both keys
+wide_complex	wide_parts	Complex#real,Complex#rect,Complex#+,Complex#conj,Complex#abs	Inspect exact components and arithmetic after a failed wide comparison
+comparison_details	comparison_error	Integer#<,Integer#<=,Float#>,Float#>=,Integer#upto,Integer#downto,NameError#name,NameError#receiver,NoMethodError#args,NoMethodError#private_call?	Keep construction, direct comparison and cursor errors distinct
+generator_cleanup	yielder_rescue	Enumerator#each,Enumerator::Yielder#<<,Ruby::rescue,Ruby::ensure	Observe recovery, a second yield and cleanup after a consumer raises
+product_bounds	product_size	Enumerator.product,Enumerator::Product#size	Query size with finite, empty, unknown and endless factors
+regexp_sources	regexp_bytes	Regexp.new,Regexp#source,Regexp#encoding,Regexp#options,Regexp#fixed_encoding?	Observe raw source bytes and labels under fixed and binary options
+regexp_sources	regexp_modifiers	Regexp#source,Regexp#encoding,Regexp#options,Regexp#fixed_encoding?	Compare literal suffixes including EUC-JP and Windows-31J
+float_output	float_label	Float#to_s,String#encoding,String#bytes	Preserve the exact encoding of signed zero, fractions and exponent text
+conversion_effects	setbyte_conversion	String#setbyte,String#replace,Ruby::to_int	Observe return identity and bytes when value conversion resizes the receiver
+conversion_effects	byterindex_conversion	String#byterindex,String#replace,Regexp.last_match,Ruby::to_int	Observe search bounds and match state after offset conversion resizes the receiver
+fill_effects	fill_freeze	Array#fill,Array#freeze,Kernel#frozen?	Record block visits and array writes when frozen before or during fill
+queue_lifecycle	closed_fifo	Thread::Queue#push,Thread::Queue#close,Thread::Queue#closed?,Thread::Queue#pop,Thread::Queue#size,Thread::Queue#empty?	Drain a closed queue and observe failed nonblocking reads and writes
+fiber_lifecycle	fiber_after	Fiber#resume,Fiber.yield,Fiber#alive?	Observe suspension, completion, exception and a rejected resume
+random_laws	random_ranges	Random#rand	Check same-seed replay, result type and bounds for integer and floating ranges and limits
+random_laws	random_samples	Random#bytes,Array#shuffle,Array#sample	Check same-seed replay, byte length, population and source preservation
+zero_hash	zero_keys	Struct#==,Struct#eql?,Struct#hash,Data#==,Data#eql?,Data#hash,Hash#[]	Test key lookup with integer and signed floating zero, allowing collisions of unequal keys
+block_effects	default_reentry	Hash#default_proc,Hash#default=,Hash#[],Hash#[]=	Observe nested default lookup, partial writes and default replacement
+block_effects	lazy_replay	Enumerator::Lazy#map,Enumerator::Lazy#select,Enumerator::Lazy#take,Enumerator::Lazy#force	Repeat a bounded lazy walk after mutation or an exception
+block_effects	delete_interrupt	Array#delete_if	Inspect visits and partial mutation on break or exception

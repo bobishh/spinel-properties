@@ -1,3 +1,4 @@
+mod export;
 mod suites;
 mod survey;
 mod worker;
@@ -10,6 +11,22 @@ use survey::ResultRow;
 fn setting(key: &str, default: &str) -> String {
     env::var(key).unwrap_or_else(|_| default.into())
 }
+fn write_source(path: &Path, suite: &suites::Suite, exact_encoding: bool) -> Result<()> {
+    // Keep the original worker byte-for-byte in the default mode.
+    const FOLD: &str = "  # legacy encoding fold";
+    let source = suite.source();
+    let program = if exact_encoding {
+        source
+            .split_inclusive('\n')
+            .filter(|line| !line.contains(FOLD))
+            .collect::<String>()
+    } else {
+        source.replace(FOLD, "")
+    };
+    fs::write(path, program)?;
+    Ok(())
+}
+
 fn version(cmd: &str) -> Result<String> {
     let out = Command::new(cmd)
         .arg("--version")
@@ -32,6 +49,8 @@ struct Report {
     spinel: String,
     cases: u64,
     seed: u64,
+    #[serde(rename = "exactEncoding")]
+    exact_encoding: bool,
     results: Vec<ResultRow>,
     #[serde(rename = "buildErrors", skip_serializing_if = "Vec::is_empty")]
     build_errors: Vec<BuildError>,
@@ -45,17 +64,20 @@ impl Report {
         Ok(())
     }
     fn summary(&self) -> String {
-        let mut table = String::from(
-            "## CRuby comparison\n\n| Family | Seed | Draws | Unique inputs | Different replies | Worker errors |\n|---|---:|---:|---:|---:|---:|\n",
+        let mut table = format!(
+            "## CRuby comparison\n\nEXACT_ENCODING={}\n\n| Family | Seed | Draws | Unique inputs | Unique CRuby replies | Different replies | Of which unsupported | Worker errors |\n|---|---:|---:|---:|---:|---:|---:|---:|\n",
+            u8::from(self.exact_encoding),
         );
         for row in &self.results {
             table += &format!(
-                "| {} | {} | {} | {} | {} | {} |\n",
+                "| {} | {} | {} | {} | {} | {} | {} | {} |\n",
                 row.family,
                 row.seed,
                 row.draws,
                 row.unique,
+                row.unique_replies,
                 row.mismatches,
+                row.unsupported,
                 u8::from(row.worker_error.is_some())
             );
         }
@@ -95,10 +117,10 @@ fn selected_families(args: &[String]) -> Result<Vec<&'static str>> {
             .flat_map(|s| s.families.iter().copied())
             .collect());
     }
-    // These two programs exercise calls that older compilers cannot lower to C.
+    // These programs exercise calls that older compilers cannot lower to C.
     let available = SUITES
         .iter()
-        .filter(|s| !args.is_empty() || !matches!(s.name, "boundaries" | "dispatch"))
+        .filter(|s| !args.is_empty() || !matches!(s.name, "complex_limit" | "comparison_details"))
         .flat_map(|s| s.families.iter().copied())
         .collect::<Vec<_>>();
     if args.is_empty() || args == ["--all"] || args == ["--list"] {
@@ -117,9 +139,8 @@ fn selected_families(args: &[String]) -> Result<Vec<&'static str>> {
 
 fn run() -> Result<u8> {
     let args: Vec<_> = env::args().skip(1).collect();
-    let selected = selected_families(&args)?;
     if args == ["--list"] {
-        println!("{}", selected.join("\n"));
+        println!("{}", selected_families(&args)?.join("\n"));
         return Ok(0);
     }
     let cases = setting("CASES", "1000").parse::<u64>()?;
@@ -128,6 +149,15 @@ fn run() -> Result<u8> {
         cases > 0 && seed <= u64::MAX - SUITES.len() as u64,
         "Invalid case count or seed"
     );
+    let exact_encoding = match setting("EXACT_ENCODING", "0").as_str() {
+        "0" => false,
+        "1" => true,
+        _ => anyhow::bail!("EXACT_ENCODING must be 0 or 1"),
+    };
+    if args.first().map(String::as_str) == Some("--export") {
+        return export::export(&args[1..], seed, cases, exact_encoding);
+    }
+
     let ruby = setting("RUBY", "ruby");
     let (spinel, interpreted) = match env::var("FLUXPINEL") {
         Ok(path) => (path, true),
@@ -138,10 +168,34 @@ fn run() -> Result<u8> {
         spinel: version(&spinel)?,
         cases,
         seed,
+        exact_encoding,
         results: vec![],
         build_errors: vec![],
     };
     ensure!(report.ruby.starts_with("ruby 4.0."), "Expected CRuby 4.0.x");
+    if interpreted {
+        let (_, suffix) = report
+            .spinel
+            .split_once(", ruby ")
+            .context("Missing Ruby target in Fluxpinel version")?;
+        let (target, _) = suffix
+            .split_once(')')
+            .context("Invalid Fluxpinel version")?;
+        ensure!(
+            report.ruby.split_whitespace().nth(1) == Some(target),
+            "Fluxpinel requires CRuby {target}, got {}",
+            report.ruby
+        );
+    }
+    if args == ["--check-versions"] {
+        ensure!(
+            interpreted,
+            "Set FLUXPINEL to check the target Ruby version"
+        );
+        println!("{}\n{}", report.ruby, report.spinel);
+        return Ok(0);
+    }
+    let selected = selected_families(&args)?;
     let root = env::current_dir()?.join(setting("REPORTS", "reports"));
     fs::create_dir_all(&root)?;
     let dir = tempfile::Builder::new()
@@ -160,7 +214,7 @@ fn run() -> Result<u8> {
         }
         let binary = dir.join(suite.name);
         let source = binary.with_extension("rb");
-        fs::write(&source, suite.source())?;
+        write_source(&source, suite, exact_encoding)?;
         let mut candidate = match worker::prepare(&spinel, &source, &binary, interpreted) {
             Ok(command) => command,
             Err(error) => {

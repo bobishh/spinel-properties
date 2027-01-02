@@ -22,7 +22,9 @@ pub struct ResultRow {
     pub seed: u64,
     pub draws: usize,
     pub unique: usize,
+    pub unique_replies: usize,
     pub mismatches: usize,
+    pub unsupported: usize,
     pub examples: Vec<Difference>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub worker_error: Option<WorkerError>,
@@ -100,7 +102,7 @@ impl Difference {
     }
 }
 
-fn reply(input: &str, state: bool, pair: Result<(String, String)>) -> Result<Option<Difference>> {
+fn reply(input: &str, state: bool, pair: Result<(String, String)>) -> Result<(String, String)> {
     let (expected, actual) = pair?;
     if state {
         let count = input.split(':').nth(2).unwrap().split(',').count();
@@ -111,11 +113,15 @@ fn reply(input: &str, state: bool, pair: Result<(String, String)>) -> Result<Opt
             )
         }
     }
-    Ok((expected != actual).then(|| Difference {
+    Ok((expected, actual))
+}
+
+fn difference(input: &str, expected: &str, actual: String) -> Option<Difference> {
+    (expected != actual).then(|| Difference {
         input: input.into(),
-        expected,
+        expected: expected.into(),
         actual,
-    }))
+    })
 }
 
 fn reduce(
@@ -167,11 +173,14 @@ pub fn survey(
         seed,
         draws: 0,
         unique: 0,
+        unique_replies: 0,
         mismatches: 0,
+        unsupported: 0,
         examples: vec![],
         worker_error: None,
     };
     let mut seen = HashSet::new();
+    let mut replies = HashSet::new();
     let mut groups = HashMap::<String, usize>::new();
     // Keep the pipe bounded even when a worker is stalled. Consume every
     // reply in order before running any additional minimization requests.
@@ -192,7 +201,7 @@ pub fn survey(
             break;
         }
         for input in batch {
-            let result = match reply(input, state, workers.read()) {
+            let (expected, actual) = match reply(input, state, workers.read()) {
                 Ok(result) => result,
                 Err(e) => {
                     row.worker_error = Some(WorkerError {
@@ -203,7 +212,12 @@ pub fn survey(
                 }
             };
             row.draws += 1;
+            if actual == "error:NotImplementedError" && actual != expected {
+                row.unsupported += 1;
+            }
             seen.insert(input);
+            let result = difference(input, &expected, actual);
+            replies.insert(expected);
             let Some(diff) = result else { continue };
             row.mismatches += 1;
             let key = diff.bucket(suite);
@@ -218,11 +232,13 @@ pub fn survey(
         }
     }
     row.unique = seen.len();
+    row.unique_replies = replies.len();
     if state && row.worker_error.is_none() {
         for diff in &mut row.examples {
             if let Err(error) = reduce(diff, |input| {
                 workers.send(&[input.into()])?;
-                reply(input, true, workers.read())
+                let (expected, actual) = reply(input, true, workers.read())?;
+                Ok(difference(input, &expected, actual))
             }) {
                 row.worker_error = Some(error);
                 break;
@@ -256,6 +272,17 @@ mod tests {
         survey(suite, name, 2, &requests, peers)
     }
     #[test]
+    fn unsupported_requests_are_differences_and_the_worker_continues() {
+        let row = run(
+            "probe",
+            "sample",
+            vec!["sample:a".into(), "sample:b".into()],
+            "STDOUT.sync=true; STDIN.gets; puts 'error:NotImplementedError'; STDIN.gets; puts 'ok'",
+        );
+        assert_eq!((row.draws, row.mismatches, row.unsupported), (2, 1, 1));
+        assert!(row.worker_error.is_none());
+    }
+    #[test]
     fn a_matching_last_reply_does_not_hide_worker_failure() {
         for (script, reason) in [
             ("STDIN.gets; puts 'ok'; puts 'extra'; exit 1", "extra reply"),
@@ -274,6 +301,7 @@ mod tests {
                 build_errors: vec![],
                 ruby: "ruby".into(),
                 spinel: "spinel".into(),
+                exact_encoding: false,
                 cases: 1,
                 seed: 2,
                 results: vec![row],
@@ -298,6 +326,7 @@ mod tests {
             vec!["array_state:pair:shift,push".into()],
             "STDOUT.sync=true; STDIN.each_line { |s| puts s.include?('shift') ? 'ok|bad' : 'bad' }; exit 7",
         );
+        assert_eq!(row.unique_replies, 1);
         assert_eq!(row.examples[0].input, "array_state:pair:push");
         assert_eq!(row.mismatches, 1);
         assert!(row.worker_error.unwrap().message.contains("7"));
@@ -323,6 +352,7 @@ mod tests {
             build_errors: vec![],
             ruby: "ruby".into(),
             spinel: "spinel".into(),
+            exact_encoding: false,
             cases: 200,
             seed: 2,
             results: vec![r],
@@ -367,7 +397,7 @@ mod tests {
                 .map(|&x| if x == "push" { "b" } else { "a" })
                 .collect::<Vec<_>>()
                 .join("|");
-            reply(s, true, Ok((vec!["a"; steps.len()].join("|"), actual)))
+            Ok(difference(s, &vec!["a"; steps.len()].join("|"), actual))
         })
         .unwrap();
         assert_eq!(diff.input, "array_state:pair:freeze,push");

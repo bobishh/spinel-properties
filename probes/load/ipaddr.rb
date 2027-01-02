@@ -1,0 +1,2 @@
+require "ipaddr"
+puts :loaded

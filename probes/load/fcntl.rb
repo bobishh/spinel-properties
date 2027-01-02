@@ -1,0 +1,2 @@
+require "fcntl"
+puts :loaded

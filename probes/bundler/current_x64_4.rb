@@ -1,0 +1,20 @@
+# targets: Bundler::CurrentRuby#x64_mingw_41_22? Bundler::CurrentRuby#x64_mingw_41_23? Bundler::CurrentRuby#x64_mingw_41_24? Bundler::CurrentRuby#x64_mingw_41_25? Bundler::CurrentRuby#x64_mingw_41_26? Bundler::CurrentRuby#x64_mingw_41_27? Bundler::CurrentRuby#x64_mingw_41_2? Bundler::CurrentRuby#x64_mingw_41_30? Bundler::CurrentRuby#x64_mingw_41_31? Bundler::CurrentRuby#x64_mingw_41_32? Bundler::CurrentRuby#x64_mingw_41_33? Bundler::CurrentRuby#x64_mingw_41_34? Bundler::CurrentRuby#x64_mingw_41_3? Bundler::CurrentRuby#x64_mingw_41_40? Bundler::CurrentRuby#x64_mingw_41_41? Bundler::CurrentRuby#x64_mingw_41_4? Bundler::CurrentRuby#x64_mingw_4?
+require "bundler"
+platform = Bundler::CurrentRuby.new
+p [:x64_mingw_41_22?, platform.x64_mingw_41_22?]
+p [:x64_mingw_41_23?, platform.x64_mingw_41_23?]
+p [:x64_mingw_41_24?, platform.x64_mingw_41_24?]
+p [:x64_mingw_41_25?, platform.x64_mingw_41_25?]
+p [:x64_mingw_41_26?, platform.x64_mingw_41_26?]
+p [:x64_mingw_41_27?, platform.x64_mingw_41_27?]
+p [:x64_mingw_41_2?, platform.x64_mingw_41_2?]
+p [:x64_mingw_41_30?, platform.x64_mingw_41_30?]
+p [:x64_mingw_41_31?, platform.x64_mingw_41_31?]
+p [:x64_mingw_41_32?, platform.x64_mingw_41_32?]
+p [:x64_mingw_41_33?, platform.x64_mingw_41_33?]
+p [:x64_mingw_41_34?, platform.x64_mingw_41_34?]
+p [:x64_mingw_41_3?, platform.x64_mingw_41_3?]
+p [:x64_mingw_41_40?, platform.x64_mingw_41_40?]
+p [:x64_mingw_41_41?, platform.x64_mingw_41_41?]
+p [:x64_mingw_41_4?, platform.x64_mingw_41_4?]
+p [:x64_mingw_4?, platform.x64_mingw_4?]

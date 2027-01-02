@@ -1,0 +1,2 @@
+require "tempfile"
+puts :loaded

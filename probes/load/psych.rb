@@ -1,0 +1,2 @@
+require "psych"
+puts :loaded

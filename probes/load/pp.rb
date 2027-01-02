@@ -1,0 +1,2 @@
+require "pp"
+puts :loaded

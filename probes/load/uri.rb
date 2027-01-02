@@ -1,0 +1,2 @@
+require "uri"
+puts :loaded

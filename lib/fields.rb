@@ -8,6 +8,11 @@ def decode_string(token)
   [token[1..-1]].pack("H*").force_encoding(encoding)
 end
 
+def tagged(token)
+  s = decode_string(token)
+  token[0] == "a" ? s.force_encoding("US-ASCII") : s
+end
+
 def decode_tree(tokens)
   token = tokens.shift
   case token[0]
@@ -46,7 +51,7 @@ end
 
 def string_value(value)
   encoding = value.encoding.name
-  encoding = "UTF-8" if encoding == "US-ASCII"
+  encoding = "UTF-8" if encoding == "US-ASCII"  # legacy encoding fold
   ["string", value.bytes, encoding]
 end
 

@@ -57,7 +57,7 @@ fn families_are_unique_and_repeatable() {
         }
         assert_eq!(ruby(&s.source(), &inputs).len(), inputs.len());
     }
-    assert_eq!(names.len(), 197);
+    assert_eq!(names.len(), 582);
 }
 #[test]
 fn generative_coverage() {
@@ -415,27 +415,30 @@ fn dispatch_preserves_side_effects_and_state() {
 }
 #[test]
 fn numeric_arguments_and_boundaries() {
+    assert_eq!(
+        replies("complex_limit", &["compare_limit:lt:7:2:1"]),
+        ["error:NoMethodError"]
+    );
     let r = replies(
         "boundaries",
         &[
             "nullable_call:clamp:nil:7:1:3",
             "nullable_call:safe:nil:7:1:3",
             "radix:direct:255:16",
-            "compare_limit:lt:7:2:1",
             "hex_float:minus:2d30786666",
             "range_member:inclusive:7a:61:61",
         ],
     );
-    for (line, expected) in r.iter().zip([
-        ":arg",
-        "[nil, []]",
-        "[102, 102]",
-        "NoMethodError",
-        "[192, 111, 224",
-        "true",
-    ]) {
-        assert!(line.contains(expected), "{line} lacks {expected}");
-    }
+    assert_eq!(
+        r,
+        [
+            "value:[:NoMethodError, [:arg]]",
+            "value:[nil, []]",
+            r#"value:[["string", [102, 102], "UTF-8"], [:base]]"#,
+            r#"value:["float", [192, 111, 224, 0, 0, 0, 0, 0]]"#,
+            "value:[false, false, false]",
+        ]
+    );
 }
 #[test]
 fn string_returns_and_failures_keep_exact_labels() {
@@ -452,31 +455,39 @@ fn string_returns_and_failures_keep_exact_labels() {
             "copy_scan:clone:uf09f9982:bc3a9",
         ],
     );
-    for (line, expected) in r.iter().zip([
-        "ASCII-8BIT",
-        "US-ASCII",
-        "CompatibilityError",
-        "[97, 233]",
-        "CompatibilityError",
-        "[:argument]",
-        "[:argument, :convert]",
-        "CompatibilityError",
-    ]) {
-        assert!(line.contains(expected), "{line} lacks {expected}");
-    }
-    assert!(r[1].contains("false"));
+    assert_eq!(
+        r,
+        [
+            r#"value:[[97], :"ASCII-8BIT", true]"#,
+            r#"value:[[[97], :"US-ASCII", true], false, [[97], :"UTF-8", true]]"#,
+            "error:Encoding::CompatibilityError",
+            r#"value:[[[97, 233], :"UTF-8", true], [[97, 98], :"UTF-8", true]]"#,
+            r#"value:[:FrozenError, [[195, 169], :"ASCII-8BIT", true]]"#,
+            r#"value:[[:argument], [[97], :"UTF-8", true], [[97], :"UTF-8", true]]"#,
+            r#"value:[[:argument, :convert], [[63], :"UTF-8", true], [[255], :"UTF-8", false]]"#,
+            "error:Encoding::CompatibilityError",
+        ]
+    );
 }
 
 #[test]
 fn selection_keeps_compiler_regressions_replayable() {
     let standard = selected_families(&[]).unwrap();
-    assert_eq!(standard.len(), 185);
+    assert_eq!(standard.len(), 580);
     assert!(standard.contains(&"call_arity"));
     let arity = SUITES.iter().find(|s| s.name == "arity").unwrap();
     assert!(!arity.source().contains("require \"set\""));
     assert!(standard.contains(&"first_join"));
+    for family in ["safe_keys", "slice_length", "capture_slice"] {
+        assert!(standard.contains(&family), "{family}");
+    }
+    assert!(!standard.contains(&"comparison_error"));
+    assert_eq!(
+        selected_families(&["comparison_error".into()]).unwrap(),
+        ["comparison_error"]
+    );
     assert!(!standard.contains(&"compare_limit"));
-    assert_eq!(selected_families(&["--all".into()]).unwrap().len(), 197);
+    assert_eq!(selected_families(&["--all".into()]).unwrap().len(), 582);
     assert_eq!(
         selected_families(&["compare_limit".into()]).unwrap(),
         ["compare_limit"]
@@ -773,7 +784,7 @@ fn stored_limits_observe_construction_and_consumption() {
             "value:[:created, :ArgumentError]",
             "value:[9007199254740993, 9007199254740993, false, 9007199254740993, 9007199254740993]",
             "value:[9007199254740993, 9007199254740993, true, :TypeError, :ArgumentError]",
-            "value:[true, 1]",
+            "value:[false, 1]",
             "value:[true, 1]",
         ]
     );
@@ -918,6 +929,44 @@ fn trace_edge_cases_keep_observable_values() {
 }
 
 #[test]
+fn one_stops_after_the_second_match() {
+    assert_eq!(
+        replies(
+            "ordering",
+            &["predicate_trace:one:1:2:3", "predicate_trace:one:-2:1:0"]
+        ),
+        ["value:[false, [1, 2]]", "value:[true, [-2, 1, 0, -2]]"]
+    );
+}
+
+#[test]
+fn guards_preserve_zero_nil_and_rejected_receivers() {
+    assert_eq!(
+        replies(
+            "review_guards",
+            &[
+                "optional_bigint:or:0:0:1",
+                "optional_bigint:and:-7:0:1",
+                "transform_receiver:values:1:7:0",
+                "transform_receiver:keys:1:7:1",
+                "transform_receiver:values:1:7:2",
+                "transform_receiver:keys:1:7:3",
+                "transform_receiver:values:1:7:4",
+            ]
+        ),
+        [
+            "value:[0, 18446744073709551617]",
+            "value:[18446744073709551616, nil]",
+            "value:[:ok, [7], {1 => 8}]",
+            "value:[:transform_keys!, [], nil]",
+            "value:[:transform_values!, [], [1, 7]]",
+            "value:[:transform_keys!, [], 7]",
+            r#"value:[:transform_values!, [], "7"]"#,
+        ]
+    );
+}
+
+#[test]
 fn review_selection_and_observations() {
     let selected = selected_families(&["--review".into()]).expect("review selection");
     for (suite, input, expected) in [
@@ -974,7 +1023,7 @@ fn review_selection_and_observations() {
         (
             "review_bounds",
             "descending_member:inclusive:0:0:0",
-            "value:[true, true, false]",
+            "value:[false, false, false]",
         ),
         (
             "review_bounds",
@@ -1015,7 +1064,7 @@ fn review_selection_and_observations() {
         assert!(selected.contains(&input.split(':').next().unwrap()));
         assert_eq!(replies(suite, &[input]), [expected], "{input}");
     }
-    assert_eq!(selected.len(), 22);
+    assert_eq!(selected.len(), 24);
     let standard = selected_families(&[]).unwrap();
     assert!(selected.iter().all(|f| standard.contains(f)));
 }
@@ -1062,4 +1111,361 @@ fn neighboring_code_preserves_ruby_observations_and_inputs() {
         assert_ne!(a.source(), b.source());
         assert_eq!(ruby(&a.source(), &solo), ruby(&b.source(), &paired));
     }
+}
+
+#[test]
+fn review_followups_preserve_effects_and_labels() {
+    for (suite, request, expected) in [
+        (
+            "postpack",
+            "packed_scrub:uc3a9:u78:m",
+            "value:[195, 169, 101, 65, 61, 61, 10]",
+        ),
+        ("postpack", "packed_match:uc3a9:u78:m", "value:false"),
+        ("postpack", "packed_join:uc3a9:u78:m", "value::\"UTF-8\""),
+        (
+            "postpack",
+            "packed_strip:uc3a9:u78:m",
+            "value:[195, 169, 101, 65, 61, 61]",
+        ),
+        ("postpack", "frozen_tags:aff:aff", "error:FrozenError"),
+        ("postpack", "frozen_tags:uc3a9:aff", "error:FrozenError"),
+        ("feedback", "entry_reply:3:7", "value:[3, nil]"),
+        ("hash_guard", "transform_override:5:9", "value:[9, 5]"),
+    ] {
+        assert_eq!(replies(suite, &[request]), [expected], "{request}");
+    }
+}
+
+#[test]
+fn expanded_workers_match_reference_examples() {
+    let cases = [
+        (
+            "transform_effects",
+            "safe_bang_keys:map:nil:1:2",
+            r#"value:[nil, [], nil]"#,
+        ),
+        (
+            "transform_effects",
+            "safe_bang_keys:raise:nil:2:4",
+            r#"value:[nil, [], nil]"#,
+        ),
+        (
+            "transform_effects",
+            "safe_bang_keys:raise:one:2:4",
+            r#"value:[:ArgumentError, [:argument], ["hash", [[2, 4]]]]"#,
+        ),
+        (
+            "transform_effects",
+            "safe_bang_keys:map:two:2:4",
+            r#"value:[["hash", [[4, 4], [3, 2]]], [:argument], ["hash", [[4, 4], [3, 2]]]]"#,
+        ),
+        (
+            "transform_effects",
+            "mapping_fetch:keys:one:7:5",
+            r#"value:[["hash", [[5, 5]]], [], ["hash", [[7, 5]]]]"#,
+        ),
+        (
+            "transform_effects",
+            "mapping_fetch:keys!:two:0:2",
+            r#"value:[["hash", [[2, 2], [1, 0]]], [], ["hash", [[2, 2], [1, 0]]]]"#,
+        ),
+        (
+            "transform_effects",
+            "mapping_steps:convert:two:2:4",
+            r#"value:[["hash", [[4, 2]]], [:to_proc, :to_hash, 3], ["hash", [[2, 4], [3, 2]]]]"#,
+        ),
+        (
+            "transform_effects",
+            "mapping_steps:convert:nil:2:4",
+            r#"value:[:transform_keys, 1, [:to_proc], nil]"#,
+        ),
+        (
+            "transform_effects",
+            "mapping_steps:bad:one:4:5",
+            r#"value:[:TypeError, [:to_proc, :to_hash], ["hash", [[4, 5]]]]"#,
+        ),
+        (
+            "transform_effects",
+            "transform_keywords:values!:nil:7:3",
+            r#"value:[:transform_values!, [["hash", [[:x, 7]]]], [:argument], nil]"#,
+        ),
+        (
+            "transform_effects",
+            "transform_keywords:values:nil:7:3",
+            r#"value:[:transform_values, [["hash", [[:x, 7]]]], [:argument], nil]"#,
+        ),
+        (
+            "transform_effects",
+            "transform_keywords:values!:one:7:3",
+            r#"value:[:ArgumentError, [:argument], ["hash", [[7, 3]]]]"#,
+        ),
+        (
+            "safe_mapping",
+            "safe_keys:nil:1:3",
+            r#"value:[nil, [], nil]"#,
+        ),
+        (
+            "safe_mapping",
+            "safe_keys:one:4:9",
+            r#"value:[["hash", [[9, 9]]], [:argument], ["hash", [[4, 9]]]]"#,
+        ),
+        (
+            "string_keys",
+            "packed_key:binary:uc3a9:b78:m",
+            "value:[true, true, true, true, true, true]",
+        ),
+        (
+            "string_keys",
+            "packed_key:dup:bff:b78:u",
+            "value:[true, true, true, true, true, true]",
+        ),
+        (
+            "string_keys",
+            "packed_key:edited:b00ff:b00:M",
+            "value:[false, false, false, false, false, false]",
+        ),
+        (
+            "string_keys",
+            "packed_key:utf8:u61:b0a:m0",
+            "value:[true, true, true, true, true, true]",
+        ),
+        (
+            "string_keys",
+            "mutable_tags:append:aff:aff",
+            "value:[[true, [[255, 255], :\"US-ASCII\", false]], [[255, 255], :\"US-ASCII\", false]]",
+        ),
+        (
+            "string_keys",
+            "mutable_tags:append:uc3a9:aff",
+            "value:[:\"Encoding::CompatibilityError\", [[195, 169], :\"UTF-8\", true]]",
+        ),
+        (
+            "string_keys",
+            "mutable_tags:concat:a61:uc3a9",
+            "value:[[true, [[97, 195, 169], :\"UTF-8\", true]], [[97, 195, 169], :\"UTF-8\", true]]",
+        ),
+        (
+            "string_keys",
+            "mutable_tags:multi:aff:bff",
+            "value:[:\"Encoding::CompatibilityError\", [[255], :\"US-ASCII\", false]]",
+        ),
+        (
+            "string_keys",
+            "mutable_tags:plus:a61:aff",
+            "value:[[false, [[97, 255], :\"US-ASCII\", false]], [[97], :\"US-ASCII\", true]]",
+        ),
+        (
+            "string_keys",
+            "ascii_codepoint:append:u3432:233",
+            "value:[[true, [[52, 50, 233], :\"US-ASCII\", false]], [[52, 50, 233], :\"US-ASCII\", false]]",
+        ),
+        (
+            "string_keys",
+            "ascii_codepoint:concat:u61:256",
+            "value:[:RangeError, [[97], :\"US-ASCII\", true]]",
+        ),
+        (
+            "string_keys",
+            "ascii_codepoint:append:u61:127",
+            "value:[[true, [[97, 127], :\"US-ASCII\", true]], [[97, 127], :\"US-ASCII\", true]]",
+        ),
+        (
+            "wide_walk",
+            "complex_walk:upto:first:1237940039285380274899124224:3:1",
+            "value:[:read, :>, (1237940039285380274899124224+0i), [(3+1i)]]",
+        ),
+        (
+            "wide_walk",
+            "complex_walk:downto:size:-9223372036854775809:3:0",
+            "value:[:read, :<, (-9223372036854775809+0i), [(3+0i)]]",
+        ),
+        (
+            "wide_walk",
+            "complex_walk:upto:next:2147483648:-1:-2",
+            "value:[:read, :>, (2147483648+0i), [(-1-2i)]]",
+        ),
+        (
+            "wide_walk",
+            "complex_walk:downto:first:-9007199254740993:0:0",
+            "value:[:read, :<, (-9007199254740993+0i), [(0+0i)]]",
+        ),
+        (
+            "flow_more",
+            "hash_windows:slice:delete:2:2:10",
+            r#"value:[[[[0, 10], [1, 11]], [[3, 13]]], :done, [[0, 10], [1, 11], [3, 13], [5, 10]]]"#,
+        ),
+        (
+            "flow_more",
+            "hash_windows:cons:write:1:2:4",
+            r#"value:[[[[0, 4]], [[1, 5]], [[2, 14]], [[3, 7]]], :done, [[0, 4], [1, 5], [2, 14], [3, 7], [5, 4]]]"#,
+        ),
+        (
+            "flow_more",
+            "hash_windows:cons:insert:2:4:3",
+            r#"value:[[[[0, 3], [1, 4]]], :locked, [[0, 3], [1, 4], [2, 5], [3, 6], [5, 3]]]"#,
+        ),
+        (
+            "flow_more",
+            "generator_exit:find:1:5",
+            r#"value:[6, [nil, :closed]]"#,
+        ),
+        (
+            "flow_more",
+            "generator_exit:map:0:-4",
+            r#"value:[:stopped, [:closed]]"#,
+        ),
+        (
+            "flow_more",
+            "generator_exit:any:3:7",
+            r#"value:[false, [nil, nil, nil, :closed]]"#,
+        ),
+        (
+            "flow_more",
+            "indexed_unpack:array:each:4:2",
+            r#"value:[[4, 0], [2, 1]]"#,
+        ),
+        (
+            "flow_more",
+            "indexed_unpack:hash:map:4:2",
+            r#"value:[[[0, 4], 0], [[1, 2], 1]]"#,
+        ),
+        ("flow_more", "hash_count_item:hit:3:4", r#"value:1"#),
+        ("flow_more", "hash_count_item:scalar:3:4", r#"value:0"#),
+    ];
+    for suite in [
+        "transform_effects",
+        "safe_mapping",
+        "string_keys",
+        "wide_walk",
+        "flow_more",
+    ] {
+        let (requests, expected): (Vec<_>, Vec<_>) = cases
+            .iter()
+            .filter(|(name, _, _)| *name == suite)
+            .map(|(_, input, reply)| (*input, *reply))
+            .unzip();
+        assert!(!requests.is_empty());
+        assert_eq!(replies(suite, &requests), expected, "{suite}");
+    }
+}
+
+#[test]
+fn mapped_examples_have_the_expected_answers() {
+    let examples = include_str!("../cases/oracles.tsv");
+    let mut tested = HashSet::new();
+    for suite in SUITES {
+        let mut requests = Vec::new();
+        let mut expected = Vec::new();
+        for line in examples.lines() {
+            let mut row = line.splitn(3, '\t');
+            if row.next() != Some(suite.name) {
+                continue;
+            }
+            let request = row.next().unwrap();
+            let family = request.split(':').next().unwrap();
+            assert!(suite.families.contains(&family), "{request}");
+            tested.insert(family);
+            requests.push(request);
+            expected.push(row.next().unwrap());
+        }
+        if !requests.is_empty() {
+            let actual = replies(suite.name, &requests);
+            assert_eq!(actual.len(), expected.len(), "{}", suite.name);
+            for ((input, a), e) in requests.iter().zip(actual).zip(expected) {
+                assert_eq!(a, e, "{input}");
+            }
+        }
+    }
+    let targets = include_str!("../cases/new.tsv")
+        .lines()
+        .map(|s| s.split('\t').nth(1).unwrap())
+        .collect::<HashSet<_>>();
+    assert_eq!(tested, targets);
+}
+
+#[test]
+fn compiler_regressions_do_not_block_siblings() {
+    let defaults = selected_families(&[]).unwrap();
+    for (trigger, neighbor) in [
+        ("compare_limit", "radix"),
+        ("capture_slice", "capture_span"),
+    ] {
+        let locate = |name: &str| {
+            SUITES
+                .iter()
+                .enumerate()
+                .find(|(_, s)| s.families.contains(&name))
+                .unwrap()
+        };
+        let (i, a) = locate(trigger);
+        let (j, b) = locate(neighbor);
+        assert_eq!(a.families, &[trigger]);
+        assert_ne!(a.name, b.name);
+        assert_eq!(a.effective_seed(23, i), b.effective_seed(23, j));
+        assert!(defaults.contains(&neighbor));
+        assert_eq!(defaults.contains(&trigger), trigger == "capture_slice");
+    }
+}
+
+#[test]
+fn coverage_catalog_matches_registry() {
+    let mut registered = HashSet::new();
+    for s in SUITES {
+        for family in s.families {
+            assert!(registered.insert((s.name, *family)));
+        }
+    }
+    for file in [
+        include_str!("../cases/old.tsv"),
+        include_str!("../cases/new.tsv"),
+    ] {
+        for line in file.lines() {
+            let cols: Vec<_> = line.split('\t').collect();
+            assert_eq!(cols.len(), 4);
+            assert!(cols.iter().all(|v| !v.is_empty()));
+            assert!(registered.remove(&(cols[0], cols[1])), "{line}");
+        }
+    }
+    assert!(registered.is_empty());
+}
+
+#[test]
+fn adjacent_wide_receivers_are_distinct_keys() {
+    let family = "wide_keys";
+    let suite = SUITES
+        .iter()
+        .find(|s| s.families.contains(&family))
+        .expect("wide key probe");
+    let inputs = draw(family, 1000, 20270102);
+    for edge in [
+        "9223372036854775810",
+        "-9223372036854775810",
+        "9007199254740993",
+    ] {
+        assert!(
+            inputs.iter().any(|s| s.contains(&format!(":{edge}:"))),
+            "{edge}"
+        );
+    }
+    assert_eq!(
+        replies(
+            suite.name,
+            &["wide_keys:upto:9223372036854775810:9223372036854775811"]
+        ),
+        ["value:[false, false, -1, 2, 2, 1, 2]"]
+    );
+}
+
+#[test]
+fn missing_builtin_does_not_discard_later_requests() {
+    let program = concat!(
+        "def run_request(args)\n",
+        "  raise NotImplementedError if args.first == 'missing'\n",
+        "  42\nend\n",
+        "def result_value(value) = value\n",
+        include_str!("../lib/worker.rb")
+    );
+    let replies = ruby(program, &["missing".into(), "next".into()]);
+    assert_eq!(replies, ["error:NotImplementedError", "value:42"]);
 }

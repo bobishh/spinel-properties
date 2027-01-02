@@ -1,0 +1,2 @@
+require "nkf"
+puts :loaded

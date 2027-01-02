@@ -1,0 +1,16 @@
+use super::Case;
+pub const FAMILIES: &[&str] = &[
+    "fifo_push",
+    "fifo_shift",
+    "fifo_reset",
+    "fifo_empty",
+    "fifo_end",
+    "fifo_reject",
+];
+pub(super) fn generate(c: &Case, family: &str) -> String {
+    let n = match family {
+        "rec_index" | "rec_values" => c.int(-4, 4),
+        _ => c.int(0, 16),
+    };
+    format!("{}:{}:{n}", c.int(-128, 128), c.int(-40, 100))
+}

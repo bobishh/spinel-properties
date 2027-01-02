@@ -1,0 +1,2 @@
+require "bundler"
+puts :loaded

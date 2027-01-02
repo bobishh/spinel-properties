@@ -1,0 +1,2 @@
+require "syslog"
+puts :loaded

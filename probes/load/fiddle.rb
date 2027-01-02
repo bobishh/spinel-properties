@@ -1,0 +1,2 @@
+require "fiddle"
+puts :loaded

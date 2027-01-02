@@ -21,7 +21,9 @@ macro_rules! trace_suite {
                     };
                     let a = c.int(-127, 127);
                     let b = c.extra(&[a, 0, 1, -1], c.int(-127, 127));
-                    format!("{}:{a}:{b}:{}", c.pick(operations), c.int(0, 7))
+                    let op = c.pick(operations);
+                    let (a, b, k) = super::trace_values(family, op, a, b, c.int(0, 7));
+                    format!("{op}:{a}:{b}:{k}")
                 },
                 program: || [
                     "# frozen_string_literal: true",
@@ -215,4 +217,82 @@ context_pair!(
     "typed_store",
     "neighbor_typed_store",
     ["append"]
+);
+
+trace_suite!(review_guards,
+    "optional_bigint" => ["or", "and"],
+    "transform_receiver" => ["keys", "values"],
+);
+
+// Keep unused trace slots constant so they cannot inflate unique request counts.
+fn trace_values(family: &str, op: &str, a: i64, b: i64, k: i64) -> (i64, i64, i64) {
+    match (family, op) {
+        ("regexp_modifiers", _) | ("float_label", "zero" | "negative_zero") => (0, 0, 0),
+        ("regexp_bytes" | "byterindex_conversion", _) => (0, 0, k),
+        ("setbyte_conversion", _) => (if k == 0 { 90 } else { a }, 0, k),
+        ("float_label", "fraction") | ("product_size", "empty") => (a, 0, 0),
+        ("float_label", "exponent") => (0, b, 0),
+        ("yielder_rescue", "normal" | "escape") => (a, 0, 0),
+        ("fiber_after", "return") => (0, b, k),
+        ("fiber_after", "raise") | ("random_samples", "bytes") => (a, 0, k),
+        ("yielder_rescue", _) | ("random_ranges", "limit") | ("random_samples", "shuffle") => {
+            (a, b, 0)
+        }
+        ("zero_keys", _) => (a, b, k % 2),
+        ("product_size", _) => (a, b, k.min(2)),
+        _ => (a, b, k),
+    }
+}
+
+trace_suite!(comparison_details,
+    "comparison_error" => ["lt", "le", "gt", "ge", "nullable", "upto", "downto", "next", "size"],
+);
+
+trace_suite!(generator_cleanup,
+    "yielder_rescue" => ["normal", "recover", "repeat", "escape"],
+);
+
+trace_suite!(product_bounds,
+    "product_size" => ["finite", "infinite", "reverse", "unknown", "empty"],
+);
+
+trace_suite!(regexp_sources,
+    "regexp_bytes" => ["binary", "utf8", "fixed", "none"],
+    "regexp_modifiers" => ["ascii", "u", "n", "e", "s", "escape", "unicode", "literal"],
+);
+
+trace_suite!(float_output,
+    "float_label" => ["zero", "negative_zero", "fraction", "exponent"],
+);
+
+trace_suite!(conversion_effects,
+    "setbyte_conversion" => ["grow", "shrink", "stable"],
+    "byterindex_conversion" => ["grow", "shrink", "stable"],
+);
+
+trace_suite!(fill_effects,
+    "fill_freeze" => ["first", "later", "never", "before"],
+);
+
+trace_suite!(queue_lifecycle,
+    "closed_fifo" => ["push", "enq", "append"],
+);
+
+trace_suite!(fiber_lifecycle,
+    "fiber_after" => ["return", "yield", "raise"],
+);
+
+trace_suite!(random_laws,
+    "random_ranges" => ["inclusive", "exclusive", "float", "open_float", "limit"],
+    "random_samples" => ["sample", "shuffle", "bytes"],
+);
+
+trace_suite!(zero_hash,
+    "zero_keys" => ["struct", "data"],
+);
+
+trace_suite!(block_effects,
+    "default_reentry" => ["store", "raise", "replace"],
+    "lazy_replay" => ["map", "select", "raise"],
+    "delete_interrupt" => ["normal", "break", "raise"],
 );

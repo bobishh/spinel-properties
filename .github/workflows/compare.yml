@@ -26,9 +26,11 @@ jobs:
           persist-credentials: false
       - uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
         with:
-          ruby-version: '4.0.6'
+          ruby-version: '4.0.10'
       - name: Test and build the Rust runner
         run: |
+          ruby coverage/test_trace.rb
+          ruby coverage/test_probes.rb --exclude '/ordinary_exit|independent_directories/'
           cargo test --release --locked
           cargo build --release --locked
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
